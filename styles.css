@@ -759,9 +759,15 @@ code.inline { font-family: var(--mono); font-size: 0.85em; background: var(--sur
 .sm-near-list button:hover { border-color: var(--accent); }
 
 /* Map drawing */
+.sm-base path { stroke-linejoin: round; }
+.sm-green { fill: #cfe2b8; stroke: #b9d39c; stroke-width: 1; }
+.sm-park { fill: #e6e2da; stroke: #d6d0c4; stroke-width: 1; }
+.sm-pool { fill: #a8d4ec; stroke: #86bfdf; stroke-width: 1; }
+.sm-bldg { fill: #ddd5c7; stroke: #bdb3a1; stroke-width: 1; }
+.sm-bldg.named { fill: #f5dfcc; stroke: #d6ab8c; stroke-width: 1.2; }
 .sm-walk path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.sm-walk .sm-case { stroke: #d6d0c4; stroke-width: 4.4; }
-.sm-walk .sm-out { stroke: #fbfaf7; stroke-width: 2.4; }
+.sm-walk .sm-case { stroke: #d6d0c4; stroke-width: 3.6; opacity: .9; }
+.sm-walk .sm-out { stroke: #fbfaf7; stroke-width: 2; }
 .sm-walk .sm-indoor { stroke: #b9b2a5; stroke-width: 1.2; stroke-dasharray: 3 3; }
 .sm.show-walk .sm-walk .sm-case { stroke: #a59d8f; }
 .sm-settled { fill: none; stroke: var(--accent); stroke-width: 4; stroke-linecap: round; opacity: .35; transition: opacity .8s ease; }

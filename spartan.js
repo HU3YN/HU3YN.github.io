@@ -149,6 +149,13 @@
     const seg = `M${nx(u)} ${ny(u)}L${nx(v)} ${ny(v)}`;
     if (indoor.has(k)) dIn += seg; else dOut += seg;
   }
+  // Base map: lawns, parking, pools and building outlines
+  const BASE = window.SPARTAN_BASE;
+  if (BASE) {
+    const gBase = el('g', { class: 'sm-base' }, svg);
+    [['park', 'sm-park'], ['green', 'sm-green'], ['pool', 'sm-pool'], ['bld', 'sm-bldg'], ['named', 'sm-bldg named']]
+      .forEach(([k, cls]) => { if (BASE[k]) el('path', { d: BASE[k], class: cls }, gBase); });
+  }
   const gWalk = el('g', { class: 'sm-walk' }, svg);
   el('path', { d: dOut, class: 'sm-case' }, gWalk);
   el('path', { d: dOut, class: 'sm-out' }, gWalk);
