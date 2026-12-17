@@ -135,7 +135,11 @@
     if (parent) parent.appendChild(n);
     return n;
   };
-  const VB_CAMPUS = [-420, -360, 820, 780], VB_ALL = [-640, -460, 1260, 980];
+  // On wide screens the panel sits over the left of the map, so the view
+  // extends left to keep campus clear of it.
+  const VB_CAMPUS = [-420, -330, 820, 740], VB_ALL = [-640, -460, 1260, 980];
+  const VB_WIDE = [-830, -330, 1230, 740], VB_WIDE_ALL = [-1100, -460, 1720, 980];
+  const wide = window.matchMedia('(min-width: 861px)');
   const inBox = (x, y) => x > -700 && x < 680 && y > -520 && y < 560;
   const indoor = new Set(S.indoor);
   let dOut = '', dIn = '';
@@ -146,10 +150,13 @@
     if (indoor.has(k)) dIn += seg; else dOut += seg;
   }
   const gWalk = el('g', { class: 'sm-walk' }, svg);
-  el('path', { d: dOut }, gWalk);
+  el('path', { d: dOut, class: 'sm-case' }, gWalk);
+  el('path', { d: dOut, class: 'sm-out' }, gWalk);
   el('path', { d: dIn, class: 'sm-indoor' }, gWalk);
   const settledPath = el('path', { class: 'sm-settled', d: '' }, svg);
+  const routeCase = el('polyline', { class: 'sm-route-case', points: '' }, svg);
   const routeLine = el('polyline', { class: 'sm-route', points: '' }, svg);
+  const setRoute = (pts) => { routeCase.setAttribute('points', pts); routeLine.setAttribute('points', pts); };
   const gNear = el('g', { class: 'sm-near' }, svg);
   const gB = el('g', { class: 'sm-bld' }, svg);
   B.forEach((b) => {
@@ -160,13 +167,15 @@
   const gEnd = el('g', { class: 'sm-ends' }, svg);
 
   const setVB = (v) => svg.setAttribute('viewBox', v.join(' '));
-  setVB(VB_CAMPUS);
+  const fitVB = () => setVB(wide.matches ? (showOff() ? VB_WIDE_ALL : VB_WIDE) : (showOff() ? VB_ALL : VB_CAMPUS));
   const offBox = $('sm-off'), walkBox = $('sm-walkways');
   const showOff = () => offBox.checked;
+  fitVB();
+  wide.addEventListener('change', fitVB);
   const visible = (id) => B[id].on || showOff();
   offBox.addEventListener('change', () => {
     root.classList.toggle('show-off', showOff());
-    setVB(showOff() ? VB_ALL : VB_CAMPUS);
+    fitVB();
   });
   walkBox.addEventListener('change', () => root.classList.toggle('show-walk', walkBox.checked));
 
@@ -236,8 +245,7 @@
   });
 
   // ---------- Results ----------
-  const out = $('sm-result'), stats = $('sm-stats');
-  const setStat = (k, v) => { stats.querySelector(`[data-k="${k}"]`).textContent = v; };
+  const out = $('sm-result');
   let runId = 0;
 
   function marker(b, cls, text) {
@@ -257,25 +265,23 @@
     const my = ++runId;
     gNear.textContent = '';
     gEnd.textContent = '';
-    routeLine.setAttribute('points', '');
+    setRoute('');
     settledPath.setAttribute('d', '');
-    const t0 = performance.now();
+    settledPath.classList.remove('done');
     const p = shortestPath(B[a].ent, B[b].ent);
-    const ms = performance.now() - t0;
     if (!p.found) { out.textContent = 'No walking route found between these buildings.'; return; }
     const minutes = Math.max(1, Math.round(p.length / 1.4 / 60));
     marker(B[a], 'sm-start', 'A');
     marker(B[b], 'sm-end', 'B');
-    setStat('dist', Math.round(p.length) + ' m');
-    setStat('pts', p.vertices.length);
-    setStat('ent', `${B[a].ent.length} / ${B[b].ent.length}`);
-    setStat('settled', p.settled.length.toLocaleString());
     const pts = p.vertices.map((v) => `${nx(v)},${ny(v)}`);
     const finish = () => {
-      routeLine.setAttribute('points', pts.join(' '));
-      out.innerHTML = '<strong></strong><span></span>';
-      out.firstChild.textContent = `${minutes} min walk`;
-      out.lastChild.textContent = `${B[a].name} to ${B[b].name}, ${Math.round(p.length)} m`;
+      setRoute(pts.join(' '));
+      settledPath.classList.add('done');
+      out.innerHTML = '<strong></strong><span class="sm-line"></span><span class="sm-sub"></span>';
+      out.children[0].textContent = `${minutes} min walk`;
+      out.children[1].textContent = `${Math.round(p.length)} m · ${p.vertices.length} points on the path`;
+      out.children[2].textContent = `Entrances searched: ${B[a].ent.length} at the start, ${B[b].ent.length} at the destination. ` +
+        `${p.settled.length.toLocaleString()} points settled before the route was found.`;
     };
     const settledD = (n) => p.settled.slice(0, n).map((v) => `M${nx(v)} ${ny(v)}h0`).join('');
     if (reduce) { settledPath.setAttribute('d', settledD(p.settled.length)); finish(); return; }
@@ -291,7 +297,7 @@
       settledPath.setAttribute('d', d);
       if (t < spread) { requestAnimationFrame(frame); return; }
       const f = Math.min(1, (t - spread) / draw);
-      routeLine.setAttribute('points', pts.slice(0, Math.max(1, Math.ceil(pts.length * f))).join(' '));
+      setRoute(pts.slice(0, Math.max(1, Math.ceil(pts.length * f))).join(' '));
       if (f < 1) requestAnimationFrame(frame); else finish();
     };
     requestAnimationFrame(frame);
@@ -329,7 +335,6 @@
       nearList.appendChild(li);
     });
     $('sm-near-wrap').hidden = false;
-    out.textContent = 'Nearest buildings: ' + ids.map((r) => B[r.id].name).join(', ') + '.';
   });
 
   // ---------- Start with the route from the screenshot ----------

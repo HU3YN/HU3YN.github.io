@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=3">
 </head>
 <body>
 
@@ -210,38 +210,39 @@ if (matches || key &lt; prefix) {
         </div>
         <div class="project-visual">
           <div class="sm" id="sm">
-            <form class="sm-form" id="sm-form" autocomplete="off">
-              <div class="sm-field">
-                <label for="sm-from">From</label>
-                <input id="sm-from" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sm-from-list" placeholder="Building or abbreviation" spellcheck="false">
-                <ul class="sm-list" id="sm-from-list" role="listbox" aria-label="From suggestions" hidden></ul>
+            <div class="sm-panel">
+              <p class="sm-brand">Spartan <span>Maps</span></p>
+              <form class="sm-form" id="sm-form" autocomplete="off">
+                <div class="sm-field">
+                  <label for="sm-from">From</label>
+                  <input id="sm-from" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sm-from-list" placeholder="Building or abbreviation" spellcheck="false">
+                  <ul class="sm-list" id="sm-from-list" role="listbox" aria-label="From suggestions" hidden></ul>
+                </div>
+                <div class="sm-field">
+                  <label for="sm-to">To</label>
+                  <input id="sm-to" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sm-to-list" placeholder="Building or abbreviation" spellcheck="false">
+                  <ul class="sm-list" id="sm-to-list" role="listbox" aria-label="To suggestions" hidden></ul>
+                </div>
+                <div class="sm-row">
+                  <button type="button" class="sm-swap" id="sm-swap" aria-label="Swap From and To">⇅</button>
+                  <button type="submit" class="vm-btn primary sm-go">Get directions</button>
+                </div>
+              </form>
+              <div class="sm-result" id="sm-result" aria-live="polite">Pick two buildings.</div>
+              <div class="sm-opts">
+                <label><input type="checkbox" id="sm-walkways"> Show walkways</label>
+                <label><input type="checkbox" id="sm-off"> Off-campus places</label>
               </div>
-              <button type="button" class="sm-swap" id="sm-swap" aria-label="Swap From and To">⇄</button>
-              <div class="sm-field">
-                <label for="sm-to">To</label>
-                <input id="sm-to" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sm-to-list" placeholder="Building or abbreviation" spellcheck="false">
-                <ul class="sm-list" id="sm-to-list" role="listbox" aria-label="To suggestions" hidden></ul>
+              <div class="sm-near-wrap" id="sm-near-wrap" hidden>
+                <p class="sm-near-title">Nearest buildings</p>
+                <ol class="sm-near-list" id="sm-near"></ol>
               </div>
-              <button type="submit" class="vm-btn primary sm-go">Get directions</button>
-            </form>
-            <div class="sm-opts">
-              <label><input type="checkbox" id="sm-walkways"> Show walkways</label>
-              <label><input type="checkbox" id="sm-off"> Off-campus places</label>
+              <p class="sm-note">Tip: click anywhere on the map to see the 5 nearest buildings.</p>
             </div>
-            <p class="sm-result" id="sm-result" aria-live="polite">Pick two buildings.</p>
-            <dl class="sm-stats" id="sm-stats">
-              <div><dt>Distance</dt><dd data-k="dist">0 m</dd></div>
-              <div><dt>Points on path</dt><dd data-k="pts">0</dd></div>
-              <div><dt>Entrances</dt><dd data-k="ent">0 / 0</dd></div>
-              <div><dt>Points settled</dt><dd data-k="settled">0</dd></div>
-            </dl>
-            <svg class="sm-map" id="sm-map" viewBox="-420 -360 820 780" role="img" aria-label="Campus map with walkways, buildings and the route"></svg>
-            <p class="sm-note">Click anywhere on the map to see the nearest buildings. Entrances are counted at the start / destination.</p>
-            <div class="sm-near-wrap" id="sm-near-wrap" hidden>
-              <p class="sm-near-title">Nearest buildings</p>
-              <ol class="sm-near-list" id="sm-near"></ol>
+            <div class="sm-mapbox">
+              <svg class="sm-map" id="sm-map" viewBox="-420 -360 820 780" role="img" aria-label="Campus map with walkways, buildings and the route"></svg>
+              <p class="sm-credit">Map data © OpenStreetMap contributors</p>
             </div>
-            <p class="sm-credit">Map data © OpenStreetMap contributors</p>
           </div>
         </div>
       </article>
@@ -1290,8 +1291,8 @@ VTh = Va - Vb = -54.938 + j98.963 V = 113.19∠119.04° V</pre></div>
   </div>
 </footer>
 
-<script src="spartan-data.js"></script>
-<script src="script.js"></script>
-<script src="spartan.js"></script>
+<script src="spartan-data.js?v=3"></script>
+<script src="script.js?v=3"></script>
+<script src="spartan.js?v=3"></script>
 </body>
 </html>
