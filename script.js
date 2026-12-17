@@ -538,3 +538,391 @@ if ('IntersectionObserver' in window) {
   }
   requestAnimationFrame(frame);
 })();
+
+// ALU at 4 bits, same logic as the Verilog design (and the board version):
+// F[2] means use -B, F[1:0] picks AND, OR, the adder or set less than.
+(function aluDemo() {
+  const ledsEl = document.getElementById('alu-leds');
+  const swEl = document.getElementById('alu-switches');
+  const opsEl = document.getElementById('alu-ops');
+  const readout = document.getElementById('alu-readout');
+  const note = document.getElementById('alu-note');
+  if (!ledsEl || !swEl) return;
+
+  const N = 4, MASK = 15;
+  // Start on 5 - 3
+  const state = { a: 5, b: 3, f: 6 };
+  const bit = (v, i) => (v >> i) & 1;
+  const signed = v => (v & 8 ? v - 16 : v);
+  const bin = v => v.toString(2).padStart(N, '0');
+
+  function compute({ a, b, f }) {
+    const f2 = bit(f, 2), op = f & 3;
+    const bb = f2 ? (~b & MASK) : b;
+    const raw = a + bb + f2;
+    const s = raw & MASK, carry = raw >> N;
+    const addOverflow = (bit(a, 3) === bit(bb, 3)) && (bit(a, 3) !== bit(s, 3)) ? 1 : 0;
+    const y = [a & bb, a | bb, s, bit(s, 3) ^ addOverflow][op];
+    return { y, cout: op === 2 ? carry : 0, v: op === 2 ? addOverflow : 0, z: y === 0 ? 1 : 0 };
+  }
+
+  function bank(label, items) {
+    const wrap = document.createElement('div');
+    wrap.className = 'bank';
+    const l = document.createElement('span');
+    l.className = 'bank-label';
+    l.textContent = label;
+    const row = document.createElement('div');
+    row.className = 'bank-row';
+    items.forEach(n => row.appendChild(n));
+    wrap.append(l, row);
+    return wrap;
+  }
+  function led(name) {
+    const el = document.createElement('div');
+    el.className = 'led';
+    el.innerHTML = '<i></i><span>' + name + '</span>';
+    return el;
+  }
+  function sw(name, key, i) {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'sw';
+    el.setAttribute('aria-label', 'Switch ' + name);
+    el.innerHTML = '<span class="track"><span class="knob"></span></span><span>' + name + '</span>';
+    el.addEventListener('click', () => { state[key] ^= (1 << i); render(); });
+    el.dataset.key = key;
+    el.dataset.i = i;
+    return el;
+  }
+
+  const OPS = [
+    [0, 'AND', '&'], [1, 'OR', '|'], [2, 'ADD', '+'], [4, 'AND ~B', '& ~'],
+    [5, 'OR ~B', '| ~'], [6, 'SUB', '-'], [7, 'SLT', '<'],
+  ];
+  const opBtns = OPS.map(([f, name]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'alu-op';
+    b.innerHTML = '<b>' + name + '</b><span>' + f.toString(2).padStart(3, '0') + '</span>';
+    b.addEventListener('click', () => { state.f = f; render(); });
+    b.dataset.f = f;
+    opsEl.appendChild(b);
+    return b;
+  });
+
+  const yLeds = [3, 2, 1, 0].map(i => led('Y' + i));
+  const cLed = led('Cout'), vLed = led('V'), zLed = led('Zero');
+  ledsEl.append(bank('Y', yLeds), bank('Flags', [cLed, vLed, zLed]));
+
+  const fSw = [2, 1, 0].map(i => sw('F' + i, 'f', i));
+  const bSw = [3, 2, 1, 0].map(i => sw('B' + i, 'b', i));
+  const aSw = [3, 2, 1, 0].map(i => sw('A' + i, 'a', i));
+  swEl.append(bank('F', fSw), bank('B', bSw), bank('A', aSw));
+
+  function render() {
+    const r = compute(state);
+    const { a, b, f } = state;
+    [3, 2, 1, 0].forEach((i, k) => yLeds[k].classList.toggle('on', !!bit(r.y, i)));
+    cLed.classList.toggle('on', !!r.cout);
+    vLed.classList.toggle('on', !!r.v);
+    zLed.classList.toggle('on', !!r.z);
+    [...fSw, ...bSw, ...aSw].forEach(el => {
+      el.setAttribute('aria-pressed', bit(state[el.dataset.key], +el.dataset.i) ? 'true' : 'false');
+    });
+    opBtns.forEach(el => el.setAttribute('aria-pressed', +el.dataset.f === f ? 'true' : 'false'));
+
+    const op = OPS.find(o => o[0] === f);
+    if (!op) {
+      readout.innerHTML = 'F = 011 <b>unused</b>';
+      note.textContent = 'F = 011 is not one of the operations. The output is the sign of A + B.';
+      return;
+    }
+    const sym = op[2];
+    readout.innerHTML = bin(a) + ' ' + sym + (sym.endsWith('~') ? '' : ' ') + bin(b) + ' = <b>' + bin(r.y) + '</b>';
+    const sa = signed(a), sb = signed(b);
+    if (f === 2 || f === 6) {
+      const exact = f === 2 ? sa + sb : sa - sb;
+      note.textContent = 'Signed: ' + sa + (f === 2 ? ' + ' : ' - ') + (sb < 0 && f === 6 ? '(' + sb + ')' : sb) +
+        ' = ' + exact + (r.v ? '. That doesn\'t fit in 4 bits, so V is on and Y reads ' + signed(r.y) + '.' : '.');
+    } else if (f === 7) {
+      note.textContent = 'Signed: is ' + sa + ' less than ' + sb + '? ' + (r.y ? 'Yes, Y = 1.' : 'No, Y = 0.');
+    } else {
+      note.textContent = 'Bitwise ' + op[1] + ', one bit at a time.';
+    }
+  }
+
+  render();
+})();
+
+// Dual-port RAM, 128 x 8. Reads follow the address right away; writes wait
+// for a rising edge of that port's clock, like the Verilog designs.
+(function ramDemo() {
+  const root = document.getElementById('ram');
+  if (!root) return;
+  const $ = id => document.getElementById(id);
+  const gridEl = $('ram-grid'), portsEl = $('ram-ports'), clocksEl = $('ram-clocks'), log = $('ram-log');
+  const modeBtns = [...root.querySelectorAll('.ram-mode')];
+  const hex = (v, n) => v.toString(16).toUpperCase().padStart(n, '0');
+
+  let mode = 'true';
+  const mem = new Array(128).fill(0);
+  const ports = [
+    { a: 0, d: 0x01, pending: null },
+    { a: 2, d: 0x02, pending: null },
+  ];
+  let busy = false;
+
+  // Memory grid: 8 rows of 16
+  const cells = [];
+  for (let r = 0; r < 8; r++) {
+    const lab = document.createElement('span');
+    lab.className = 'ram-row';
+    lab.textContent = hex(r * 16, 2);
+    gridEl.appendChild(lab);
+    for (let c = 0; c < 16; c++) {
+      const el = document.createElement('i');
+      gridEl.appendChild(el);
+      cells.push(el);
+    }
+  }
+
+  // Clocks: each port has a rising edge it waits for
+  const clocks = [
+    { name: 'clk1', period: 1000, el: null, t: 0 },
+    { name: 'clk2', period: 1400, el: null, t: 0 },
+  ];
+  clocks.forEach(c => {
+    const el = document.createElement('span');
+    el.className = 'ram-clk';
+    el.innerHTML = '<i></i>' + c.name;
+    clocksEl.appendChild(el);
+    c.el = el;
+  });
+
+  function stepper(label, get, set, max, digits) {
+    const wrap = document.createElement('div');
+    wrap.className = 'ram-field';
+    wrap.innerHTML = '<span class="ram-label">' + label + '</span>';
+    const row = document.createElement('div');
+    row.className = 'ram-step';
+    const minus = document.createElement('button');
+    const plus = document.createElement('button');
+    const val = document.createElement('output');
+    minus.type = plus.type = 'button';
+    minus.textContent = '-'; plus.textContent = '+';
+    minus.setAttribute('aria-label', label + ' down');
+    plus.setAttribute('aria-label', label + ' up');
+    minus.addEventListener('click', () => { if (!busy) { set((get() + max) % (max + 1)); render(); } });
+    plus.addEventListener('click', () => { if (!busy) { set((get() + 1) % (max + 1)); render(); } });
+    row.append(minus, val, plus);
+    wrap.appendChild(row);
+    wrap.update = () => { val.textContent = '0x' + hex(get(), digits); };
+    return wrap;
+  }
+
+  const portEls = ports.map((p, k) => {
+    const el = document.createElement('div');
+    el.className = 'ram-port p' + (k + 1);
+    const head = document.createElement('div');
+    head.className = 'ram-port-head';
+    head.innerHTML = '<b>Port ' + (k + 1) + '</b>';
+    const q = document.createElement('span');
+    q.className = 'ram-q';
+    head.appendChild(q);
+    const fa = stepper('a' + (k + 1), () => p.a, v => { p.a = v; }, 127, 2);
+    const fd = stepper('d' + (k + 1), () => p.d, v => { p.d = v; }, 255, 2);
+    const wr = document.createElement('button');
+    wr.type = 'button';
+    wr.className = 'vm-btn ram-we';
+    wr.textContent = 'Write';
+    wr.addEventListener('click', () => { if (!busy) request(k); });
+    el.append(head, fa, fd, wr);
+    portsEl.appendChild(el);
+    return { el, q, fa, fd, wr };
+  });
+
+  // Which clock drives each port in each memory
+  const clockOf = k => (mode === 'dual' ? k : 0);
+
+  function request(k) {
+    const p = ports[k];
+    p.pending = { a: p.a, d: p.d };
+    log.textContent = 'we' + (k + 1) + ' is on. Waiting for the next rising edge of ' + clocks[clockOf(k)].name + '.';
+    render();
+  }
+
+  function flash(a, cls) {
+    const el = cells[a];
+    el.classList.remove('hit', 'lost');
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
+
+  // One rising edge on clock c: every port waiting on it writes.
+  // Port 2 is written first, so port 1 wins a same-address write.
+  function edge(c) {
+    const waiting = [1, 0].filter(k => ports[k].pending && clockOf(k) === c && (mode !== 'single' || k === 0));
+    if (!waiting.length) return;
+    const done = waiting.map(k => {
+      const w = ports[k].pending;
+      mem[w.a] = w.d;
+      ports[k].pending = null;
+      flash(w.a, 'hit');
+      return { k, a: w.a, d: w.d };
+    }).reverse();
+    if (done.length === 2 && done[0].a === done[1].a) {
+      log.textContent = 'Same address on one edge. Port 1 is assigned last, so its 0x' + hex(done[0].d, 2) + ' wins.';
+    } else {
+      log.textContent = clocks[c].name.replace(/1$/, mode === 'dual' ? '1' : '') + ' rose: ' +
+        done.map(w => 'port ' + (w.k + 1) + ' wrote 0x' + hex(w.d, 2) + ' to 0x' + hex(w.a, 2)).join(', ') + '.';
+    }
+    render();
+  }
+
+  function render() {
+    const nPorts = mode === 'single' ? 1 : 2;
+    root.dataset.mode = mode;
+    modeBtns.forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === mode ? 'true' : 'false'));
+    clocks[1].el.hidden = mode !== 'dual';
+    clocks[0].el.lastChild.textContent = mode === 'dual' ? 'clk1' : 'clk';
+    $('ram-both').hidden = mode === 'single';
+    cells.forEach((el, i) => {
+      el.textContent = mem[i] ? hex(mem[i], 2) : '';
+      el.classList.toggle('set', mem[i] !== 0);
+      el.classList.toggle('a1', ports[0].a === i);
+      el.classList.toggle('a2', nPorts === 2 && ports[1].a === i);
+    });
+    portEls.forEach((pe, k) => {
+      pe.el.hidden = k >= nPorts;
+      const p = ports[k];
+      const name = nPorts === 1 ? '' : (k + 1);
+      pe.q.innerHTML = 'q' + name + ' = <b>0x' + hex(mem[p.a], 2) + '</b>';
+      pe.fa.update();
+      pe.fd.update();
+      pe.wr.classList.toggle('waiting', !!p.pending);
+      pe.wr.textContent = p.pending ? 'Waiting for edge' : 'Write';
+      pe.wr.disabled = busy;
+    });
+    modeBtns.forEach(b => { b.disabled = busy; });
+    $('ram-both').disabled = busy;
+    $('ram-clear').disabled = busy;
+  }
+
+  // Free-running clocks, only while the demo is on screen
+  let visible = false, last = performance.now();
+  new IntersectionObserver(es => es.forEach(e => { visible = e.isIntersecting; })).observe(root);
+  function tick(now) {
+    const dt = Math.min(now - last, 100);
+    last = now;
+    if (visible && !busy) {
+      clocks.forEach((c, i) => {
+        if (i === 1 && mode !== 'dual') return;
+        const before = c.t;
+        c.t = (c.t + dt) % c.period;
+        const high = c.t < c.period / 2;
+        c.el.classList.toggle('high', high);
+        if (c.t < before) edge(i);
+      });
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  function clearAll(text) {
+    mem.fill(0);
+    ports.forEach(p => { p.pending = null; });
+    cells.forEach(el => el.classList.remove('hit', 'lost'));
+    log.textContent = text;
+    render();
+  }
+
+  modeBtns.forEach(b => b.addEventListener('click', () => {
+    if (busy) return;
+    mode = b.dataset.mode;
+    clocks.forEach(c => { c.t = 0; });
+    const text = {
+      single: 'One port, one clock. q follows the address right away; a write lands on the next clock edge.',
+      dual: 'Two ports, each on its own clock. Port 1 writes on clk1, port 2 on clk2.',
+      true: 'Two ports on one clock. Both can write on the same edge.',
+    }[mode];
+    clearAll(text);
+  }));
+  $('ram-both').addEventListener('click', () => { if (!busy) { request(0); request(1); log.textContent = 'Both ports waiting to write.'; } });
+  $('ram-clear').addEventListener('click', () => { if (!busy) clearAll('Memory cleared.'); });
+
+  // The testbench sequence for each memory, with the same checks it prints
+  const zext = i => i & 0x7f;
+  const SCRIPTS = {
+    single: [
+      ...[0, 1, 2, 3].map(i => ({ w: [[0, i, zext(i)]] })),
+      { check: [[0, [0, 1, 2, 3], i => zext(i)]], pass: 'PASS, all 4 addresses found' },
+    ],
+    dual: [
+      ...[0, 1, 2, 3].map(i => ({ w: [[0, i, zext(i)]] })),
+      { check: [[0, [0, 1, 2, 3], i => zext(i)]], pass: 'PASS, port 1 write/read, all 4 addresses' },
+      { check: [[1, [0, 1, 2, 3], i => zext(i)]], pass: 'PASS, port 1 write read through port 2' },
+      ...[0, 1, 2, 3].map(i => ({ w: [[1, i, ~zext(i) & 0xff]] })),
+      { check: [[0, [0, 1, 2, 3], i => ~zext(i) & 0xff]], pass: 'PASS, port 2 write read through port 1' },
+    ],
+    true: [
+      ...[0, 1].map(i => ({ w: [[0, i, zext(i)], [1, 2 + i, zext(2 + i)]] })),
+      { check: [[0, [0, 1, 2, 3], i => zext(i)], [1, [0, 1, 2, 3], i => zext(i)]], pass: 'PASS, writes to different addresses at the same time' },
+      ...[0, 1, 2, 3].map(i => ({ w: [[0, i, 1], [1, i, 2]] })),
+      { check: [[0, [0, 1, 2, 3], () => 1], [1, [0, 1, 2, 3], () => 1]], pass: 'PASS, same address port 1 has priority' },
+      ...[0, 1].map(i => ({ w: [[0, i, zext(i)]], read: [1, 2 + i, 1] })),
+      { check: [[1, [0, 1], i => zext(i)]], pass: 'PASS, port 1 writes while port 2 reads' },
+    ],
+  };
+
+  $('ram-replay').addEventListener('click', () => {
+    if (busy) return;
+    busy = true;
+    const btn = $('ram-replay');
+    btn.disabled = true;
+    clearAll('Running the ' + { single: 'single port', dual: 'two-clock', true: 'true dual-port' }[mode] + ' testbench.');
+    busy = true;
+    render();
+    const steps = SCRIPTS[mode];
+    const lines = [];
+    let n = 0, errors = 0;
+    (function next() {
+      if (n === steps.length) {
+        log.textContent = lines.join('\n');
+        btn.textContent = 'Run the testbench';
+        btn.disabled = false;
+        busy = false;
+        root.dataset.replay = lines.length + ':' + errors;
+        render();
+        return;
+      }
+      const s = steps[n++];
+      if (s.w) {
+        // Port 2 first, so port 1 wins a same-address write
+        [...s.w].reverse().forEach(([k, a, d]) => { ports[k].a = a; ports[k].d = d; mem[a] = d; });
+        s.w.forEach(([, a]) => flash(a, 'hit'));
+        if (s.read) {
+          const [k, a, exp] = s.read;
+          ports[k].a = a;
+          if (mem[a] !== exp) errors++;
+        }
+        log.textContent = s.w.map(([k, a, d]) => 'port ' + (k + 1) + ' writes 0x' + hex(d, 2) + ' to 0x' + hex(a, 2)).join(', ') +
+          (s.read ? ', port 2 reads 0x' + hex(s.read[1], 2) : '');
+      } else {
+        let ok = true;
+        s.check.forEach(([k, addrs, f]) => addrs.forEach(a => {
+          ports[k].a = a;
+          if (mem[a] !== f(a)) ok = false;
+        }));
+        if (!ok) errors++;
+        lines.push(ok ? s.pass : 'FAIL, ' + s.pass.slice(6));
+        log.textContent = lines.join('\n');
+      }
+      btn.textContent = 'Step ' + n + ' of ' + steps.length;
+      render();
+      setTimeout(next, s.w ? 380 : 700);
+    })();
+  });
+
+  clearAll('Two ports on one clock. Both can write on the same edge.');
+})();

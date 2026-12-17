@@ -573,6 +573,73 @@ assign an3 = 1;</pre></div>
                 <p>Segment g is the middle bar. Segments are active low, so this is 1 when the bar should be off, which is for the digits 0, 1 and 7. D0 is the lowest bit: the first term covers 0 and 1, and the second covers 7.</p>
               </div>
             </details>
+            <details>
+              <summary>32-bit ALU</summary>
+              <div class="drop-body drop-wide">
+                <p>An ALU like the one in a MIPS processor, built from my 4-bit carry-lookahead adders. Three control bits pick the operation. Flags show carry out, signed overflow and zero. The width is a parameter: 32 bits in simulation and 4 bits on the board.</p>
+                <figure class="board alu-board" aria-label="Interactive version of the ALU's switches and LEDs">
+                  <div class="board-top">
+                    <span class="board-name">Basys3</span>
+                    <span class="readout" id="alu-readout" aria-live="polite"></span>
+                  </div>
+                  <div class="alu-ops" id="alu-ops" role="group" aria-label="Pick an operation"></div>
+                  <div class="leds" id="alu-leds"></div>
+                  <div class="switches" id="alu-switches"></div>
+                  <p class="alu-note" id="alu-note" aria-live="polite"></p>
+                  <figcaption>Flip the switches or pick an operation. Same logic as my Verilog design, at 4 bits like the board.</figcaption>
+                </figure>
+                <div class="example"><span class="ex-label">F[2] means use -B</span><pre class="snippet">assign BB = F[2] ? ~B : B;
+assign carry[0] = F[2];</pre></div>
+                <p>F[2] inverts B and also sets the adder's carry in to 1. Inverting B and adding 1 makes -B, so the same adder does A + B and A - B. F[1:0] then picks AND, OR, the adder, or set less than.</p>
+                <div class="example"><span class="ex-label">Signed overflow</span><pre class="snippet">wire addOverflow = ~(A[N-1] ^ BB[N-1]) &amp; (A[N-1] ^ S[N-1]);
+assign Overflow = F[1] &amp; ~F[0] &amp; addOverflow;</pre></div>
+                <p>Adding two numbers with the same sign can't give a result with the other sign unless it overflowed. So overflow is 1 when A and the adder's B input share a sign bit and the sum's sign bit differs. It only counts for add and subtract.</p>
+                <div class="example"><span class="ex-label">Set less than</span><pre class="snippet">assign sltOut = {{(N-1){1'b0}}, S[N-1] ^ addOverflow};</pre></div>
+                <p>With F = 111 the adder computes A - B, and A is less than B when the result is negative. If the subtraction overflowed, the sign bit is flipped, so XOR with overflow corrects it. That keeps the answer right for cases like the most negative number minus the most positive one.</p>
+                <div class="example"><span class="ex-label">Testing</span><code>37 test vectors: every operation with 0, -1, 0x7FFFFFFF and 0x80000000</code></div>
+              </div>
+            </details>
+            <details>
+              <summary>Dual-port RAM</summary>
+              <div class="drop-body drop-wide">
+                <p>Three 128 x 8-bit memories: a single port, two ports with their own clocks, and a true dual port where both ports read and write on one clock. Writes happen on the clock edge, and reads show up right away, so writes are synchronous and reads are asynchronous.</p>
+                <div class="ram" id="ram">
+                  <div class="ram-modes" role="group" aria-label="Pick a memory">
+                    <button type="button" class="ram-mode" data-mode="single" aria-pressed="false">Single port</button>
+                    <button type="button" class="ram-mode" data-mode="dual" aria-pressed="false">Two clocks</button>
+                    <button type="button" class="ram-mode" data-mode="true" aria-pressed="true">True dual port</button>
+                  </div>
+                  <div class="ram-body">
+                    <div class="ram-mem">
+                      <div class="ram-clocks" id="ram-clocks"></div>
+                      <div class="ram-grid" id="ram-grid" role="img" aria-label="The 128 memory addresses"></div>
+                    </div>
+                    <div class="ram-ports" id="ram-ports"></div>
+                  </div>
+                  <p class="vm-log ram-log" id="ram-log" aria-live="polite"></p>
+                  <div class="vm-actions">
+                    <button type="button" class="vm-btn primary" id="ram-replay">Run the testbench</button>
+                    <button type="button" class="vm-btn" id="ram-both">Write both ports</button>
+                    <button type="button" class="vm-btn" id="ram-clear">Clear</button>
+                  </div>
+                </div>
+                <div class="example"><span class="ex-label">Single port</span><pre class="snippet">assign q = mem[a];
+
+always @(posedge clk) begin
+    if (we)
+        mem[a] &lt;= d;
+end</pre></div>
+                <p>The read is a plain assign, so <code class="inline">q</code> follows the address with no clock. The write only happens on a rising clock edge while write enable is on.</p>
+                <div class="example"><span class="ex-label">True dual port, one clock</span><pre class="snippet">always @(posedge clk) begin
+    if (we2)
+        mem[a2] &lt;= d2;
+    if (we1)
+        mem[a1] &lt;= d1;
+end</pre></div>
+                <p>Both writes share one clock edge. When both ports write the same address in the same cycle, the last assignment wins, so putting port 1 second gives it priority.</p>
+                <div class="example"><span class="ex-label">Testing</span><code>7 testbench checks, all PASS: write and read back, writes through one port read through the other, two writes at once, same-address priority, write while reading</code></div>
+              </div>
+            </details>
           </div>
         </article>
 
