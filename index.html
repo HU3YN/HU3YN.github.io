@@ -129,6 +129,123 @@
     <div class="container">
       <div class="section-head"><span class="num">03</span><h2>Projects</h2></div>
 
+      <article class="project" id="spartan-maps">
+        <div class="project-text">
+          <p class="meta">San Jose State · Solo · Dec 2026</p>
+          <h3>Spartan Maps</h3>
+          <p>A campus map for San Jose State. Type a building and it autocompletes from my binary search tree. Pick two buildings and it finds the shortest walking route along the campus walkways with my Dijkstra and min-heap.</p>
+          <p>The walkways are a weighted graph of 6,212 points and 7,945 paths, with real lengths in meters. The search starts from every entrance of the first building at once and stops at the first entrance of the destination it reaches. Click anywhere on the map and a heap returns the 5 closest buildings.</p>
+          <p>The web server, page shell and OpenStreetMap data were provided. I wrote the tree, the autocomplete, the heap, the graph and the route search in C++. The demo below runs the same logic in your browser.</p>
+          <div class="callout"><strong>475 m in 0.43 ms</strong> from the Engineering Building to MacQuarrie Hall, a 6 minute walk</div>
+          <div class="drops">
+            <details>
+              <summary>See the code</summary>
+              <div class="drop-body">
+                <div class="example"><span class="ex-label">Prefix search in the tree</span><pre class="snippet">const string &amp;key = node-&gt;info.key;
+bool matches = hasPrefix(key, prefix);
+
+if (matches || prefix &lt; key) {
+    startingWith(node-&gt;left, prefix, buildings, limit);
+}
+
+if (matches &amp;&amp; static_cast&lt;int&gt;(buildings.size()) &lt; limit) {
+    bool alreadyAdded = false;
+    for (const NameEntry &amp;e : buildings){
+        if (e.buildingId == node-&gt;info.buildingId) {
+            alreadyAdded = true;
+            break;
+        }
+    }
+    if (!alreadyAdded) {
+        buildings.push_back(node-&gt;info);
+    }
+}
+
+if (matches || key &lt; prefix) {
+    startingWith(node-&gt;right, prefix, buildings, limit);
+}</pre></div>
+                <p>Each building goes in the tree twice, once by name and once by abbreviation. The search only goes left or right when a match could be there, so it skips whole branches, and a building found by both keys is only added once. Visiting left, then the node, then right gives the matches in alphabetical order.</p>
+                <div class="example"><span class="ex-label">Min-heap siftDown</span><pre class="snippet">while (true) {
+    int left = 2 * i + 1;
+    int right = 2 * i + 2;
+    int smallest = i;
+    if (left &lt; n &amp;&amp; items[left] &lt; items[smallest]) {
+        smallest = left;
+    }
+    if (right &lt; n &amp;&amp; items[right] &lt; items[smallest]) {
+        smallest = right;
+    }
+    if (smallest == i) {
+        return;
+    }
+    std::swap(items[i], items[smallest]);
+    i = smallest;
+}</pre></div>
+                <p>The heap is stored in a plain vector, where the children of slot i are at 2i+1 and 2i+2. After the top is removed, the last item moves to the top and sinks, swapping with its smaller child until both children are bigger.</p>
+                <div class="example"><span class="ex-label">Dijkstra's main loop</span><pre class="snippet">while (!heap.isEmpty()) {
+    HeapNode node = heap.pop();
+    int u = node.vertex;
+    if (done[u]) {
+        continue;
+    }
+    done[u] = true;
+    if (isTarget[u]) {
+        return buildPath(u, dist, previousEdge);
+    }
+    for (int i = 0; i &lt; static_cast&lt;int&gt;(adjacency[u].size()); i++) {
+        const Adjacent&amp; a = adjacency[u][i];
+        double newDist = dist[u] + edges[a.edge].weight;
+        if (newDist &lt; dist[a.vertex]) {
+            dist[a.vertex] = newDist;
+            previousEdge[a.vertex] = a.edge;
+            heap.push({a.vertex, newDist});
+        }
+    }
+}</pre></div>
+                <p>Every start entrance goes in the heap at distance 0. The closest unfinished point comes out next. When a shorter way to a point is found, it's pushed again instead of updated, and the old copy is skipped when it comes out. The first destination entrance to come out is the shortest route, so the search stops there.</p>
+              </div>
+            </details>
+          </div>
+          <ul class="tags"><li>C++</li><li>Dijkstra</li><li>Min-heap</li><li>Binary search tree</li><li>Graphs</li></ul>
+        </div>
+        <div class="project-visual">
+          <div class="sm" id="sm">
+            <form class="sm-form" id="sm-form" autocomplete="off">
+              <div class="sm-field">
+                <label for="sm-from">From</label>
+                <input id="sm-from" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sm-from-list" placeholder="Building or abbreviation" spellcheck="false">
+                <ul class="sm-list" id="sm-from-list" role="listbox" aria-label="From suggestions" hidden></ul>
+              </div>
+              <button type="button" class="sm-swap" id="sm-swap" aria-label="Swap From and To">⇄</button>
+              <div class="sm-field">
+                <label for="sm-to">To</label>
+                <input id="sm-to" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sm-to-list" placeholder="Building or abbreviation" spellcheck="false">
+                <ul class="sm-list" id="sm-to-list" role="listbox" aria-label="To suggestions" hidden></ul>
+              </div>
+              <button type="submit" class="vm-btn primary sm-go">Get directions</button>
+            </form>
+            <div class="sm-opts">
+              <label><input type="checkbox" id="sm-walkways"> Show walkways</label>
+              <label><input type="checkbox" id="sm-off"> Off-campus places</label>
+            </div>
+            <p class="sm-result" id="sm-result" aria-live="polite">Pick two buildings.</p>
+            <dl class="sm-stats" id="sm-stats">
+              <div><dt>Distance</dt><dd data-k="dist">0 m</dd></div>
+              <div><dt>Points on path</dt><dd data-k="pts">0</dd></div>
+              <div><dt>Entrances</dt><dd data-k="ent">0 / 0</dd></div>
+              <div><dt>Points settled</dt><dd data-k="settled">0</dd></div>
+            </dl>
+            <svg class="sm-map" id="sm-map" viewBox="-420 -360 820 780" role="img" aria-label="Campus map with walkways, buildings and the route"></svg>
+            <p class="sm-note">Click anywhere on the map to see the nearest buildings. Entrances are counted at the start / destination.</p>
+            <div class="sm-near-wrap" id="sm-near-wrap" hidden>
+              <p class="sm-near-title">Nearest buildings</p>
+              <ol class="sm-near-list" id="sm-near"></ol>
+            </div>
+            <p class="sm-credit">Map data © OpenStreetMap contributors</p>
+          </div>
+        </div>
+      </article>
+
       <!-- CLA adder -->
       <article class="project" id="vending-project">
         <div class="project-text">
@@ -1173,6 +1290,8 @@ VTh = Va - Vb = -54.938 + j98.963 V = 113.19∠119.04° V</pre></div>
   </div>
 </footer>
 
+<script src="spartan-data.js"></script>
 <script src="script.js"></script>
+<script src="spartan.js"></script>
 </body>
 </html>
