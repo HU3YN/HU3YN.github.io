@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=4">
+<link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
 
@@ -252,7 +252,7 @@ if (matches || key &lt; prefix) {
           <p class="meta">San Jose State · Solo · Nov 2026</p>
           <h3>Dual-Port RAM</h3>
           <p>Three 128 x 8-bit memories: a single port, two ports with their own clocks, and a true dual port where both ports read and write on one clock. Writes happen on the clock edge, and reads show up right away, so writes are synchronous and reads are asynchronous.</p>
-          <div class="callout"><strong>7 testbench checks</strong> pass, from write and read back to two ports writing the same address on one edge</div>
+          <div class="callout"><strong>All 128 addresses</strong> filled with random data and read back through each port with 0 errors, plus 7 directed testbench checks</div>
           <div class="drops">
             <details>
               <summary>See the code</summary>
@@ -290,9 +290,10 @@ end</pre></div>
               </div>
               <div class="ram-ports" id="ram-ports"></div>
             </div>
+            <p class="ram-hint">There is no read button: reads are asynchronous, so <b>q</b> shows the value at the address the moment you change it.</p>
             <p class="vm-log ram-log" id="ram-log" aria-live="polite"></p>
             <div class="vm-actions">
-              <button type="button" class="vm-btn primary" id="ram-replay">Run the testbench</button>
+              <button type="button" class="vm-btn primary" id="ram-replay">Run the test</button>
               <button type="button" class="vm-btn" id="ram-both">Write both ports</button>
               <button type="button" class="vm-btn" id="ram-clear">Clear</button>
             </div>
@@ -1370,8 +1371,8 @@ VTh = Va - Vb = -54.938 + j98.963 V = 113.19∠119.04° V</pre></div>
   </div>
 </footer>
 
-<script src="spartan-data.js?v=4"></script>
-<script src="script.js?v=4"></script>
-<script src="spartan.js?v=4"></script>
+<script src="spartan-data.js?v=5"></script>
+<script src="script.js?v=5"></script>
+<script src="spartan.js?v=5"></script>
 </body>
 </html>

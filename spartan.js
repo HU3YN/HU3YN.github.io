@@ -138,7 +138,7 @@
   // On wide screens the panel sits over the left of the map, so the view
   // extends left to keep campus clear of it.
   const VB_CAMPUS = [-420, -330, 820, 740], VB_ALL = [-640, -460, 1260, 980];
-  const VB_WIDE = [-830, -330, 1230, 740], VB_WIDE_ALL = [-1100, -460, 1720, 980];
+  const VB_WIDE = [-830, -400, 1230, 880], VB_WIDE_ALL = [-1100, -520, 1720, 1200];
   const wide = window.matchMedia('(min-width: 861px)');
   const inBox = (x, y) => x > -700 && x < 680 && y > -520 && y < 560;
   const indoor = new Set(S.indoor);

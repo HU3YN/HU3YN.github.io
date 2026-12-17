@@ -425,19 +425,22 @@ if ('IntersectionObserver' in window) {
   });
 
   // Replay the real test vector file through the demo
+  let vmStop = false;
   $('vm-replay').addEventListener('click', () => {
-    if (busy) return;
-    busy = true;
     const btn = $('vm-replay');
-    btn.disabled = true;
+    if (busy) { vmStop = true; return; }
+    busy = true;
+    vmStop = false;
     coinBtns.forEach(b => { b.disabled = true; });
     $('vm-reset').disabled = true;
     reset();
     let n = 0, errors = 0;
     const speed = 260;
     (function next() {
-      if (n === vectors.length) {
-        $('vm-log').textContent = vectors.length + ' vectors replayed, ' + errors + ' mismatches.';
+      if (vmStop || n === vectors.length) {
+        $('vm-log').textContent = n === vectors.length
+          ? vectors.length + ' vectors replayed, ' + errors + ' mismatches.'
+          : 'Stopped after ' + n + ' of ' + vectors.length + ' vectors, ' + errors + ' mismatches so far.';
         vend.dataset.replay = vectors.length + ':' + errors;
         btn.textContent = 'Run the test vectors';
         btn.disabled = false;
@@ -450,7 +453,7 @@ if ('IntersectionObserver' in window) {
       const out = v.slice(0, 3) === '000' ? '0000' : clock(coin);
       if (out !== v.slice(3)) errors += 1;
       n += 1;
-      btn.textContent = 'Vector ' + n + ' of ' + vectors.length;
+      btn.textContent = 'Stop (' + n + ' of ' + vectors.length + ')';
       setTimeout(next, speed);
     })();
   });
@@ -851,76 +854,85 @@ if ('IntersectionObserver' in window) {
   $('ram-both').addEventListener('click', () => { if (!busy) { request(0); request(1); log.textContent = 'Both ports waiting to write.'; } });
   $('ram-clear').addEventListener('click', () => { if (!busy) clearAll('Memory cleared.'); });
 
-  // The testbench sequence for each memory, with the same checks it prints
-  const zext = i => i & 0x7f;
-  const SCRIPTS = {
-    single: [
-      ...[0, 1, 2, 3].map(i => ({ w: [[0, i, zext(i)]] })),
-      { check: [[0, [0, 1, 2, 3], i => zext(i)]], pass: 'PASS, all 4 addresses found' },
-    ],
-    dual: [
-      ...[0, 1, 2, 3].map(i => ({ w: [[0, i, zext(i)]] })),
-      { check: [[0, [0, 1, 2, 3], i => zext(i)]], pass: 'PASS, port 1 write/read, all 4 addresses' },
-      { check: [[1, [0, 1, 2, 3], i => zext(i)]], pass: 'PASS, port 1 write read through port 2' },
-      ...[0, 1, 2, 3].map(i => ({ w: [[1, i, ~zext(i) & 0xff]] })),
-      { check: [[0, [0, 1, 2, 3], i => ~zext(i) & 0xff]], pass: 'PASS, port 2 write read through port 1' },
-    ],
-    true: [
-      ...[0, 1].map(i => ({ w: [[0, i, zext(i)], [1, 2 + i, zext(2 + i)]] })),
-      { check: [[0, [0, 1, 2, 3], i => zext(i)], [1, [0, 1, 2, 3], i => zext(i)]], pass: 'PASS, writes to different addresses at the same time' },
-      ...[0, 1, 2, 3].map(i => ({ w: [[0, i, 1], [1, i, 2]] })),
-      { check: [[0, [0, 1, 2, 3], () => 1], [1, [0, 1, 2, 3], () => 1]], pass: 'PASS, same address port 1 has priority' },
-      ...[0, 1].map(i => ({ w: [[0, i, zext(i)]], read: [1, 2 + i, 1] })),
-      { check: [[1, [0, 1], i => zext(i)]], pass: 'PASS, port 1 writes while port 2 reads' },
-    ],
-  };
+  // Full test: every one of the 128 addresses gets random data and is read
+  // back, the same sequence as the full-memory Verilog testbench.
+  const rnd = () => (Math.random() * 256) | 0;
+  const ALL = [...Array(128).keys()];
+  function plan(m) {
+    const steps = [];
+    const writeAll = (k) => ALL.forEach(a => steps.push({ w: [[k, a, rnd()]] }));
+    const readAll = (k, pass) => { ALL.forEach(a => steps.push({ r: [[k, a]] })); steps.push({ pass }); };
+    if (m === 'single') {
+      writeAll(0); readAll(0, 'PASS, all 128 addresses read back');
+    } else if (m === 'dual') {
+      writeAll(0); readAll(1, 'PASS, port 1 wrote all 128 on clk1, port 2 read them back');
+      writeAll(1); readAll(0, 'PASS, port 2 wrote all 128 on clk2, port 1 read them back');
+    } else {
+      for (let i = 0; i < 64; i++) steps.push({ w: [[0, 2 * i, rnd()], [1, 2 * i + 1, rnd()]] });
+      ALL.forEach(a => steps.push({ r: [[0, a], [1, 127 - a]] }));
+      steps.push({ pass: 'PASS, both ports wrote at once, all 128 read back through both' });
+      ALL.forEach(a => { const v = rnd(); steps.push({ w: [[0, a, v], [1, a, v ^ 0xff]] }); });
+      readAll(1, 'PASS, same address on one edge, port 1 won at all 128');
+    }
+    return steps;
+  }
 
+  let stopReq = false;
   $('ram-replay').addEventListener('click', () => {
-    if (busy) return;
-    busy = true;
     const btn = $('ram-replay');
-    btn.disabled = true;
-    clearAll('Running the ' + { single: 'single port', dual: 'two-clock', true: 'true dual-port' }[mode] + ' testbench.');
+    if (busy) { stopReq = true; return; }
+    busy = true;
+    stopReq = false;
+    clearAll('Running the full ' + { single: 'single port', dual: 'two-clock', true: 'true dual-port' }[mode] + ' test.');
     busy = true;
     render();
-    const steps = SCRIPTS[mode];
+    btn.disabled = false;
+    btn.textContent = 'Stop';
+    const steps = plan(mode);
+    const ref = new Array(128).fill(0);
     const lines = [];
-    let n = 0, errors = 0;
-    (function next() {
-      if (n === steps.length) {
-        log.textContent = lines.join('\n');
-        btn.textContent = 'Run the testbench';
-        btn.disabled = false;
-        busy = false;
-        root.dataset.replay = lines.length + ':' + errors;
-        render();
-        return;
-      }
-      const s = steps[n++];
-      if (s.w) {
-        // Port 2 first, so port 1 wins a same-address write
-        [...s.w].reverse().forEach(([k, a, d]) => { ports[k].a = a; ports[k].d = d; mem[a] = d; });
-        s.w.forEach(([, a]) => flash(a, 'hit'));
-        if (s.read) {
-          const [k, a, exp] = s.read;
-          ports[k].a = a;
-          if (mem[a] !== exp) errors++;
-        }
-        log.textContent = s.w.map(([k, a, d]) => 'port ' + (k + 1) + ' writes 0x' + hex(d, 2) + ' to 0x' + hex(a, 2)).join(', ') +
-          (s.read ? ', port 2 reads 0x' + hex(s.read[1], 2) : '');
-      } else {
-        let ok = true;
-        s.check.forEach(([k, addrs, f]) => addrs.forEach(a => {
-          ports[k].a = a;
-          if (mem[a] !== f(a)) ok = false;
-        }));
-        if (!ok) errors++;
-        lines.push(ok ? s.pass : 'FAIL, ' + s.pass.slice(6));
-        log.textContent = lines.join('\n');
-      }
-      btn.textContent = 'Step ' + n + ' of ' + steps.length;
+    let n = 0, errors = 0, phaseErrors = 0;
+    const end = (text) => {
+      log.textContent = text;
+      btn.textContent = 'Run the test';
+      busy = false;
+      root.dataset.replay = lines.length + ':' + errors;
       render();
-      setTimeout(next, s.w ? 380 : 700);
+    };
+    (function next() {
+      if (stopReq) { end((lines.length ? lines.join('\n') + '\n' : '') + 'Stopped after ' + n + ' of ' + steps.length + ' steps.'); return; }
+      if (n === steps.length) { end(lines.join('\n')); return; }
+      // Several steps per frame so the whole memory fills in a few seconds
+      let wait = 22;
+      for (let batch = 0; batch < 2 && n < steps.length; batch++) {
+        const s = steps[n++];
+        if (s.w) {
+          // Port 2 first, so port 1 wins a same-address write
+          [...s.w].reverse().forEach(([k, a, d]) => { ports[k].a = a; ports[k].d = d; mem[a] = d; ref[a] = d; });
+          s.w.forEach(([k, a, d]) => { if (k === 0) ref[a] = d; });
+          s.w.forEach(([, a]) => flash(a, 'hit'));
+          log.textContent = lines.join('\n') + (lines.length ? '\n' : '') +
+            s.w.map(([k, a, d]) => 'port ' + (k + 1) + ' writes 0x' + hex(d, 2) + ' to 0x' + hex(a, 2)).join(', ');
+        } else if (s.r) {
+          s.r.forEach(([k, a]) => {
+            ports[k].a = a;
+            if (mem[a] !== ref[a]) phaseErrors++;
+          });
+          log.textContent = lines.join('\n') + (lines.length ? '\n' : '') +
+            s.r.map(([k, a]) => 'q' + (k + 1) + ' reads 0x' + hex(mem[a], 2) + ' at 0x' + hex(a, 2)).join(', ');
+        } else {
+          lines.push(phaseErrors ? 'FAIL, ' + phaseErrors + ' wrong reads' : s.pass);
+          errors += phaseErrors ? 1 : 0;
+          phaseErrors = 0;
+          log.textContent = lines.join('\n');
+          wait = 700;
+          break;
+        }
+      }
+      render();
+      btn.disabled = false;
+      btn.textContent = 'Stop (' + Math.round(100 * n / steps.length) + '%)';
+      setTimeout(next, wait);
     })();
   });
 
