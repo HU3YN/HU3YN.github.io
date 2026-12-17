@@ -724,6 +724,7 @@ code.inline { font-family: var(--mono); font-size: 0.85em; background: var(--sur
 .sm-credit { position: absolute; right: 8px; bottom: 6px; margin: 0; padding: 2px 6px; border-radius: 4px; background: rgba(255,255,255,.75); font-family: var(--mono); font-size: 0.62rem; color: var(--muted); }
 
 .sm-panel { position: absolute; z-index: 2; top: 16px; left: 16px; width: 300px; max-height: calc(100% - 32px); overflow: auto; background: var(--card); border-radius: 14px; padding: 16px 16px 14px; box-shadow: 0 18px 40px -20px rgba(0,0,0,.4); display: flex; flex-direction: column; gap: 12px; }
+.sm-panel > * { flex-shrink: 0; }
 .sm-brand { margin: 0; font-size: 1.2rem; font-weight: 600; letter-spacing: -0.02em; color: var(--ink); }
 .sm-brand span { color: var(--accent); }
 .sm-form { display: flex; flex-direction: column; gap: 10px; }

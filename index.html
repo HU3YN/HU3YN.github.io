@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
 
@@ -247,7 +247,98 @@ if (matches || key &lt; prefix) {
         </div>
       </article>
 
-      <!-- CLA adder -->
+      <article class="project">
+        <div class="project-text">
+          <p class="meta">San Jose State · Solo · Nov 2026</p>
+          <h3>Dual-Port RAM</h3>
+          <p>Three 128 x 8-bit memories: a single port, two ports with their own clocks, and a true dual port where both ports read and write on one clock. Writes happen on the clock edge, and reads show up right away, so writes are synchronous and reads are asynchronous.</p>
+          <div class="callout"><strong>7 testbench checks</strong> pass, from write and read back to two ports writing the same address on one edge</div>
+          <div class="drops">
+            <details>
+              <summary>See the code</summary>
+              <div class="drop-body">
+                <div class="example"><span class="ex-label">Single port</span><pre class="snippet">assign q = mem[a];
+
+always @(posedge clk) begin
+    if (we)
+        mem[a] &lt;= d;
+end</pre></div>
+                <p>The read is a plain assign, so <code class="inline">q</code> follows the address with no clock. The write only happens on a rising clock edge while write enable is on.</p>
+                <div class="example"><span class="ex-label">True dual port, one clock</span><pre class="snippet">always @(posedge clk) begin
+    if (we2)
+        mem[a2] &lt;= d2;
+    if (we1)
+        mem[a1] &lt;= d1;
+end</pre></div>
+                <p>Both writes share one clock edge. When both ports write the same address in the same cycle, the last assignment wins, so putting port 1 second gives it priority.</p>
+              </div>
+            </details>
+          </div>
+          <ul class="tags"><li>Verilog</li><li>Vivado</li><li>Memory</li><li>Testbench</li></ul>
+        </div>
+        <div class="project-visual">
+          <div class="ram" id="ram">
+            <div class="ram-modes" role="group" aria-label="Pick a memory">
+              <button type="button" class="ram-mode" data-mode="single" aria-pressed="false">Single port</button>
+              <button type="button" class="ram-mode" data-mode="dual" aria-pressed="false">Two clocks</button>
+              <button type="button" class="ram-mode" data-mode="true" aria-pressed="true">True dual port</button>
+            </div>
+            <div class="ram-body">
+              <div class="ram-mem">
+                <div class="ram-clocks" id="ram-clocks"></div>
+                <div class="ram-grid" id="ram-grid" role="img" aria-label="The 128 memory addresses"></div>
+              </div>
+              <div class="ram-ports" id="ram-ports"></div>
+            </div>
+            <p class="vm-log ram-log" id="ram-log" aria-live="polite"></p>
+            <div class="vm-actions">
+              <button type="button" class="vm-btn primary" id="ram-replay">Run the testbench</button>
+              <button type="button" class="vm-btn" id="ram-both">Write both ports</button>
+              <button type="button" class="vm-btn" id="ram-clear">Clear</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="project">
+        <div class="project-text">
+          <p class="meta">San Jose State · Solo · Nov 2026</p>
+          <h3>32-bit ALU</h3>
+          <p>An ALU like the one in a MIPS processor, built from my 4-bit carry-lookahead adders. Three control bits pick the operation. Flags show carry out, signed overflow and zero. The width is a parameter: 32 bits in simulation and 4 bits on the board.</p>
+          <p>Picking the operation is one switch with a double job: F[2] means "use -B". Set less than and a signed overflow flag both come out of the same adder.</p>
+          <div class="callout"><strong>37 test vectors</strong> cover every operation with corner cases like 0, -1, 0x7FFFFFFF and 0x80000000</div>
+          <div class="drops">
+            <details>
+              <summary>See the code</summary>
+              <div class="drop-body">
+                <div class="example"><span class="ex-label">F[2] means use -B</span><pre class="snippet">assign BB = F[2] ? ~B : B;
+assign carry[0] = F[2];</pre></div>
+                <p>F[2] inverts B and also sets the adder's carry in to 1. Inverting B and adding 1 makes -B, so the same adder does A + B and A - B. F[1:0] then picks AND, OR, the adder, or set less than.</p>
+                <div class="example"><span class="ex-label">Signed overflow</span><pre class="snippet">wire addOverflow = ~(A[N-1] ^ BB[N-1]) &amp; (A[N-1] ^ S[N-1]);
+assign Overflow = F[1] &amp; ~F[0] &amp; addOverflow;</pre></div>
+                <p>Adding two numbers with the same sign can't give a result with the other sign unless it overflowed. So overflow is 1 when A and the adder's B input share a sign bit and the sum's sign bit differs. It only counts for add and subtract.</p>
+                <div class="example"><span class="ex-label">Set less than</span><pre class="snippet">assign sltOut = {{(N-1){1'b0}}, S[N-1] ^ addOverflow};</pre></div>
+                <p>With F = 111 the adder computes A - B, and A is less than B when the result is negative. If the subtraction overflowed, the sign bit is flipped, so XOR with overflow corrects it. That keeps the answer right for cases like the most negative number minus the most positive one.</p>
+              </div>
+            </details>
+          </div>
+          <ul class="tags"><li>Verilog</li><li>Vivado</li><li>Basys3</li><li>Carry-lookahead</li></ul>
+        </div>
+        <div class="project-visual">
+          <figure class="board alu-board" aria-label="Interactive version of the ALU's switches and LEDs">
+            <div class="board-top">
+              <span class="board-name">Basys3</span>
+              <span class="readout" id="alu-readout" aria-live="polite"></span>
+            </div>
+            <div class="alu-ops" id="alu-ops" role="group" aria-label="Pick an operation"></div>
+            <div class="leds" id="alu-leds"></div>
+            <div class="switches" id="alu-switches"></div>
+            <p class="alu-note" id="alu-note" aria-live="polite"></p>
+            <figcaption>Flip the switches or pick an operation. Same logic as my Verilog design, at 4 bits like the board.</figcaption>
+          </figure>
+        </div>
+      </article>
+
       <article class="project" id="vending-project">
         <div class="project-text">
           <p class="meta">San Jose State · Solo · Nov 2026</p>
@@ -691,73 +782,6 @@ assign an3 = 1;</pre></div>
                 <p>Segment g is the middle bar. Segments are active low, so this is 1 when the bar should be off, which is for the digits 0, 1 and 7. D0 is the lowest bit: the first term covers 0 and 1, and the second covers 7.</p>
               </div>
             </details>
-            <details>
-              <summary>32-bit ALU</summary>
-              <div class="drop-body drop-wide">
-                <p>An ALU like the one in a MIPS processor, built from my 4-bit carry-lookahead adders. Three control bits pick the operation. Flags show carry out, signed overflow and zero. The width is a parameter: 32 bits in simulation and 4 bits on the board.</p>
-                <figure class="board alu-board" aria-label="Interactive version of the ALU's switches and LEDs">
-                  <div class="board-top">
-                    <span class="board-name">Basys3</span>
-                    <span class="readout" id="alu-readout" aria-live="polite"></span>
-                  </div>
-                  <div class="alu-ops" id="alu-ops" role="group" aria-label="Pick an operation"></div>
-                  <div class="leds" id="alu-leds"></div>
-                  <div class="switches" id="alu-switches"></div>
-                  <p class="alu-note" id="alu-note" aria-live="polite"></p>
-                  <figcaption>Flip the switches or pick an operation. Same logic as my Verilog design, at 4 bits like the board.</figcaption>
-                </figure>
-                <div class="example"><span class="ex-label">F[2] means use -B</span><pre class="snippet">assign BB = F[2] ? ~B : B;
-assign carry[0] = F[2];</pre></div>
-                <p>F[2] inverts B and also sets the adder's carry in to 1. Inverting B and adding 1 makes -B, so the same adder does A + B and A - B. F[1:0] then picks AND, OR, the adder, or set less than.</p>
-                <div class="example"><span class="ex-label">Signed overflow</span><pre class="snippet">wire addOverflow = ~(A[N-1] ^ BB[N-1]) &amp; (A[N-1] ^ S[N-1]);
-assign Overflow = F[1] &amp; ~F[0] &amp; addOverflow;</pre></div>
-                <p>Adding two numbers with the same sign can't give a result with the other sign unless it overflowed. So overflow is 1 when A and the adder's B input share a sign bit and the sum's sign bit differs. It only counts for add and subtract.</p>
-                <div class="example"><span class="ex-label">Set less than</span><pre class="snippet">assign sltOut = {{(N-1){1'b0}}, S[N-1] ^ addOverflow};</pre></div>
-                <p>With F = 111 the adder computes A - B, and A is less than B when the result is negative. If the subtraction overflowed, the sign bit is flipped, so XOR with overflow corrects it. That keeps the answer right for cases like the most negative number minus the most positive one.</p>
-                <div class="example"><span class="ex-label">Testing</span><code>37 test vectors: every operation with 0, -1, 0x7FFFFFFF and 0x80000000</code></div>
-              </div>
-            </details>
-            <details>
-              <summary>Dual-port RAM</summary>
-              <div class="drop-body drop-wide">
-                <p>Three 128 x 8-bit memories: a single port, two ports with their own clocks, and a true dual port where both ports read and write on one clock. Writes happen on the clock edge, and reads show up right away, so writes are synchronous and reads are asynchronous.</p>
-                <div class="ram" id="ram">
-                  <div class="ram-modes" role="group" aria-label="Pick a memory">
-                    <button type="button" class="ram-mode" data-mode="single" aria-pressed="false">Single port</button>
-                    <button type="button" class="ram-mode" data-mode="dual" aria-pressed="false">Two clocks</button>
-                    <button type="button" class="ram-mode" data-mode="true" aria-pressed="true">True dual port</button>
-                  </div>
-                  <div class="ram-body">
-                    <div class="ram-mem">
-                      <div class="ram-clocks" id="ram-clocks"></div>
-                      <div class="ram-grid" id="ram-grid" role="img" aria-label="The 128 memory addresses"></div>
-                    </div>
-                    <div class="ram-ports" id="ram-ports"></div>
-                  </div>
-                  <p class="vm-log ram-log" id="ram-log" aria-live="polite"></p>
-                  <div class="vm-actions">
-                    <button type="button" class="vm-btn primary" id="ram-replay">Run the testbench</button>
-                    <button type="button" class="vm-btn" id="ram-both">Write both ports</button>
-                    <button type="button" class="vm-btn" id="ram-clear">Clear</button>
-                  </div>
-                </div>
-                <div class="example"><span class="ex-label">Single port</span><pre class="snippet">assign q = mem[a];
-
-always @(posedge clk) begin
-    if (we)
-        mem[a] &lt;= d;
-end</pre></div>
-                <p>The read is a plain assign, so <code class="inline">q</code> follows the address with no clock. The write only happens on a rising clock edge while write enable is on.</p>
-                <div class="example"><span class="ex-label">True dual port, one clock</span><pre class="snippet">always @(posedge clk) begin
-    if (we2)
-        mem[a2] &lt;= d2;
-    if (we1)
-        mem[a1] &lt;= d1;
-end</pre></div>
-                <p>Both writes share one clock edge. When both ports write the same address in the same cycle, the last assignment wins, so putting port 1 second gives it priority.</p>
-                <div class="example"><span class="ex-label">Testing</span><code>7 testbench checks, all PASS: write and read back, writes through one port read through the other, two writes at once, same-address priority, write while reading</code></div>
-              </div>
-            </details>
           </div>
         </article>
 
@@ -766,11 +790,66 @@ end</pre></div>
             <div>
               <p class="meta">San Jose State · Solo · Aug 2026 to Dec 2026</p>
               <h3>C++</h3>
-              <p>Data structures built from scratch with templates and dynamic memory, plus classes and algorithm analysis.</p>
+              <p>Data structures built from scratch with templates and dynamic memory, from linked lists to hash tables, trees, heaps and graphs, plus classes and algorithm analysis.</p>
             </div>
             <p class="big">204,668,309 <span>→</span> 77</p>
           </header>
           <div class="drops">
+            <details>
+              <summary>Heaps, graphs and shortest paths</summary>
+              <div class="drop-body">
+                <p>A min-heap stored in a vector, a weighted graph stored as an adjacency list, and Dijkstra's shortest path on top of them. Together they run the campus routes in <a href="#spartan-maps">Spartan Maps</a> above.</p>
+                <div class="example"><span class="ex-label">Building a heap in O(n)</span><pre class="snippet">void buildHeap() {
+    for (int i = static_cast&lt;int&gt;(items.size()) / 2 - 1; i &gt;= 0; i--) {
+        siftDown(i);
+    }
+}</pre></div>
+                <p>The second half of the vector is all leaves, which are already valid heaps on their own. So it starts at the last parent and sifts each one down, working back to the root. Most nodes sit near the bottom and only move a step or two, which makes the whole build O(n) instead of O(n log n) from inserting one at a time.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Binary search trees and autocomplete</summary>
+              <div class="drop-body">
+                <p>A templated binary tree with deep copy, traversals and height, and a binary search tree built on it. I used it to autocomplete campus building names: 174 names and abbreviations for 129 buildings, searched by prefix.</p>
+                <div class="example"><span class="ex-label">Insert with a pointer to a pointer</span><pre class="snippet">BinaryTreeNode&lt;T&gt; **link = &amp;this-&gt;root;
+while (*link != nullptr) {
+    if (key == (*link)-&gt;info) {
+        return;
+    }
+    if (key &lt; (*link)-&gt;info) {
+        link = &amp;(*link)-&gt;left;
+    } else {
+        link = &amp;(*link)-&gt;right;
+    }
+}
+*link = new BinaryTreeNode&lt;T&gt;(key);</pre></div>
+                <p><code class="inline">link</code> points at the pointer that leads to the current node, not at the node itself. When the walk reaches an empty spot, <code class="inline">link</code> is still the parent's left or right pointer, so one assignment attaches the new node. There's no separate parent variable to keep track of, and remove uses the same idea.</p>
+              </div>
+            </details>
+            <details>
+              <summary>Hash table with linear probing</summary>
+              <div class="drop-body">
+                <p>A generic hash table with a fixed number of buckets, used as a student directory keyed by id. Each bucket is empty, occupied or deleted, and every search counts its probes. I measured how the cost grows as the table fills up.</p>
+                <div class="example"><span class="ex-label">Average probes per search</span><code>Load factor   Found   Not found
+0.50          1.47       2.48
+0.75          2.23       6.11
+0.99         17.51     241.16</code></div>
+                <div class="example"><span class="ex-label">Finding a key</span><pre class="snippet">for (int i = 0; i &lt; cap; i++) {
+    int index = (home + i) % cap;
+    probes = probes + 1;
+
+    if (buckets[index].state == EMPTY) {
+        return -1;
+    }
+    else if (buckets[index].state == OCCUPIED) {
+        if (buckets[index].key == key) {
+            return index;
+        }
+    }
+}</pre></div>
+                <p>The search starts at the key's home bucket and steps forward one bucket at a time. An empty bucket means the key was never placed past this point, so it stops there. A deleted bucket doesn't stop it, because the key could have been placed further along before the delete. That's why a search for a missing key costs so much more on a nearly full table: it has to walk the whole cluster.</p>
+              </div>
+            </details>
             <details>
               <summary>Recursion and memoization</summary>
               <div class="drop-body">
@@ -1291,8 +1370,8 @@ VTh = Va - Vb = -54.938 + j98.963 V = 113.19∠119.04° V</pre></div>
   </div>
 </footer>
 
-<script src="spartan-data.js?v=3"></script>
-<script src="script.js?v=3"></script>
-<script src="spartan.js?v=3"></script>
+<script src="spartan-data.js?v=4"></script>
+<script src="script.js?v=4"></script>
+<script src="spartan.js?v=4"></script>
 </body>
 </html>
