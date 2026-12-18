@@ -140,24 +140,6 @@
     <div class="container">
       <div class="section-head"><span class="num">03</span><h2>Projects</h2></div>
 
-      <article class="project" id="pc-doctor">
-        <div class="project-text">
-          <p class="meta">Personal project · Solo · In progress</p>
-          <h3>PC Doctor <span class="wip">Working name</span></h3>
-          <p>A tool that finds what is wrong with a Windows PC and explains it the way a technician would: what it saw, what that means, and what to check next. It comes from my repair work at KT Electronics, where the same faults keep coming back and the fix is usually in someone's memory, not written down.</p>
-          <p>It also keeps a work log of every repair. When a new problem matches an old one, by stop code, part or symptom, the earlier job and its fix show up first. It isn't finished yet, so this is what it is built to do.</p>
-          <ul class="tags"><li>PowerShell</li><li>Python</li><li>FastAPI</li><li>React</li><li>TypeScript</li><li>PostgreSQL</li></ul>
-        </div>
-        <div class="project-visual">
-          <ol class="pcd-flow">
-            <li><b>1</b><h4>Collect</h4><p>Run a read-only collector from a USB stick. It gathers specs, event logs, disk health, sensors and frame times during a game or stress test, and writes one zip. It changes nothing on the PC.</p></li>
-            <li><b>2</b><h4>Diagnose</h4><p>Drop the zip on the dashboard. A rules engine gives a verdict, each problem in plain words with the numbers behind it, and the next checks in order.</p></li>
-            <li><b>3</b><h4>Log the job</h4><p>One click turns the result into a work-log entry with the cause and the fix. Next time the same fault turns up, "You have seen this before" shows the earlier job.</p></li>
-            <li class="pcd-side"><h4>When the PC won't start</h4><p>Scan a QR code with a phone and photograph the error screen or the board's debug lights. The photo lands in the work log with any stop code already read.</p></li>
-          </ol>
-        </div>
-      </article>
-
       <article class="project" id="spartan-maps">
         <div class="project-text">
           <p class="meta">San Jose State · Solo · Dec 2026</p>
@@ -274,6 +256,24 @@ if (matches || key &lt; prefix) {
               <p class="sm-credit">Map data © OpenStreetMap contributors</p>
             </div>
           </div>
+        </div>
+      </article>
+
+      <article class="project" id="pc-doctor">
+        <div class="project-text">
+          <p class="meta">Personal project · Solo · In progress</p>
+          <h3>PC Doctor <span class="wip">Working name</span></h3>
+          <p>A tool that finds what is wrong with a Windows PC and explains it the way a technician would: what it saw, what that means, and what to check next. It comes from my repair work at KT Electronics, where the same faults keep coming back and the fix is usually in someone's memory, not written down.</p>
+          <p>It also keeps a work log of every repair. When a new problem matches an old one, by stop code, part or symptom, the earlier job and its fix show up first. It isn't finished yet, so this is what it is built to do.</p>
+          <ul class="tags"><li>PowerShell</li><li>Python</li><li>FastAPI</li><li>React</li><li>TypeScript</li><li>PostgreSQL</li></ul>
+        </div>
+        <div class="project-visual">
+          <ol class="pcd-flow">
+            <li><b>1</b><h4>Collect</h4><p>Run a read-only collector from a USB stick. It gathers specs, event logs, disk health, sensors and frame times during a game or stress test, and writes one zip. It changes nothing on the PC.</p></li>
+            <li><b>2</b><h4>Diagnose</h4><p>Drop the zip on the dashboard. A rules engine gives a verdict, each problem in plain words with the numbers behind it, and the next checks in order.</p></li>
+            <li><b>3</b><h4>Log the job</h4><p>One click turns the result into a work-log entry with the cause and the fix. Next time the same fault turns up, "You have seen this before" shows the earlier job.</p></li>
+            <li class="pcd-side"><h4>When the PC won't start</h4><p>Scan a QR code with a phone and photograph the error screen or the board's debug lights. The photo lands in the work log with any stop code already read.</p></li>
+          </ol>
         </div>
       </article>
 
