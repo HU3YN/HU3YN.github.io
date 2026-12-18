@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Huey Nguyen</title>
 <meta name="description" content="Huey Nguyen, Computer Engineering student at San Jose State University.">
@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
 
@@ -705,54 +705,70 @@ if (S !== 4'b0001 || Co !== 1'b0 || PG !== 1'b0 || GG !== 1'b0)
   </section>
 
   <!-- Coursework -->
-  <section id="trading" class="section">
+  <section id="trading" class="section section-tight">
     <div class="container">
       <div class="section-head"><span class="num">04</span><h2>Trading Bots</h2></div>
-      <p class="section-intro">Two personal projects that test trading strategies on years of market history, then run the best one on a paper account with fake money. Each one has a 3D world on top so I can watch the strategies work. Paper trading only, nothing with real money.</p>
-
-      <article class="project">
-        <div class="project-text">
-          <p class="meta">Personal project · Solo · Oct 2026 to Nov 2026</p>
-          <h3>Terrarium</h3>
-          <p>A strategy tournament for 10 ETFs. It tests 1,200 strategy settings from 20 families, like moving-average crossovers, momentum and breakouts, on five years of daily prices with trading costs included, then picks a winner on data it didn't train on. The winners can paper trade through an Alpaca paper account.</p>
-          <p>Four frogs live in a 3D terrarium, each at its own desk showing its positions. Outside market hours they nap, stretch, drink coffee or hunt flies.</p>
-          <div class="callout"><strong>+32.99%</strong> for the winning moving-average strategy in its final test year, against +14.30% for SPY. That is a backtest, and my own write-up notes it doesn't prove a real edge.</div>
-          <div class="drops">
-            <details>
-              <summary>See the code</summary>
-              <div class="drop-body">
-                <div class="example"><span class="ex-label">Indicators computed once and reused</span><pre class="snippet">def features(self, n):
+      <p class="section-intro">Two personal projects that test trading strategies on years of market history, then run the best one on a paper account with fake money. Each has a 3D world on top so I can watch the strategies work. Paper trading only, nothing with real money.</p>
+      <div class="tb-grid">
+        <article class="tb-card">
+          <div class="tb-media">
+            <video autoplay muted loop playsinline preload="metadata" poster="images/terrarium-poster.jpg" aria-label="Frogs moving around their desks in the 3D terrarium">
+              <source src="images/terrarium-loop.webm" type="video/webm">
+              <source src="images/terrarium-loop.mp4" type="video/mp4">
+            </video>
+          </div>
+          <div class="tb-body">
+            <p class="meta">Personal project · Solo · Oct 2026 to Nov 2026</p>
+            <h3>Terrarium</h3>
+            <p>A strategy tournament for 10 ETFs. It tests 1,200 strategy settings from 20 families, like moving-average crossovers, momentum and breakouts, on five years of daily prices with trading costs, then picks a winner on data it never trained on. The winners paper trade through an Alpaca paper account.</p>
+            <p>Four frog residents each run a strategy from their own desk. During market hours they trade; after the close they nap, stretch, drink coffee or hunt flies.</p>
+            <dl class="tb-stats">
+              <div><dt>Settings tested</dt><dd>1,200</dd></div>
+              <div><dt>Final test year</dt><dd>+32.99%</dd></div>
+              <div><dt>SPY, same year</dt><dd>+14.30%</dd></div>
+            </dl>
+            <p class="tb-note">Backtest results. My own write-up notes they don't prove a real edge.</p>
+            <div class="drops">
+              <details>
+                <summary>See the code</summary>
+                <div class="drop-body">
+                  <div class="example"><span class="ex-label">Indicators computed once and reused</span><pre class="snippet">def features(self, n):
     if n not in self.cache:
         c,r = self.close,self.ret
         ma=c.rolling(n).mean(); vol=r.rolling(n).std()</pre></div>
-                <p>Moving averages, volatility and the other indicators are computed once for each lookback length and cached, so all 1,200 settings reuse them instead of recomputing.</p>
-                <div class="example"><span class="ex-label">Safety checks before any order</span><pre class="snippet">if account.get('trading_blocked') or account.get('account_blocked') or account.get('status')!='ACTIVE': raise BrokerError('The paper account is not active for trading.')
+                  <p>Moving averages, volatility and the other indicators are computed once for each lookback length and cached, so all 1,200 settings reuse them instead of recomputing.</p>
+                  <div class="example"><span class="ex-label">Safety checks before any order</span><pre class="snippet">if account.get('trading_blocked') or account.get('account_blocked') or account.get('status')!='ACTIVE': raise BrokerError('The paper account is not active for trading.')
 if not clock['is_open'] and not schedule: raise BrokerError('Market is closed. Enable the daily schedule to start at the next opening.')</pre></div>
-                <p>Before placing an order it checks the paper account and the market clock, and stops with a plain message instead of sending anything.</p>
-              </div>
-            </details>
+                  <p>Before placing an order it checks the paper account and the market clock, and stops with a plain message instead of sending anything.</p>
+                </div>
+              </details>
+            </div>
+            <ul class="tags"><li>Python</li><li>FastAPI</li><li>pandas</li><li>TypeScript</li><li>Three.js</li><li>Alpaca API</li></ul>
+            <a class="repo-link" href="https://github.com/HU3YN/tradingbotv4">View on GitHub ↗</a>
           </div>
-          <ul class="tags"><li>Python</li><li>FastAPI</li><li>pandas</li><li>TypeScript</li><li>Three.js</li><li>Alpaca API</li></ul>
-          <a class="repo-link" href="https://github.com/HU3YN/tradingbotv4">View on GitHub ↗</a>
-        </div>
-        <div class="project-visual shot">
-          <img src="images/tb-dashboard.jpg" width="1190" height="1400" loading="lazy" alt="Terrarium dashboard: four frog residents at desks in a 3D terrarium, with 1,200 research candidates">
-        </div>
-      </article>
-
-      <article class="project">
-        <div class="project-text">
-          <p class="meta">Personal project · Solo · Oct 2026</p>
-          <h3>Neon Quant</h3>
-          <p>My first version. It backtests three strategies on SPY: a 200-day trend filter, 12-month momentum, and Aegis, which combines both and cuts the position when the market gets volatile. Aegis is the one that paper trades.</p>
-          <p>The strategies live in an explorable 3D city where each one has its own lab you can walk into.</p>
-          <div class="callout"><strong>$100,000 to $150,434</strong> for Aegis from 2018 to Aug 2025 on held-out data, a 5.49% yearly return. Simply holding SPY did better, at 13.94%, and I kept that comparison in the results.</div>
-          <ul class="tags"><li>Python</li><li>Flask</li><li>pandas</li><li>Three.js</li><li>Alpaca API</li></ul>
-        </div>
-        <div class="project-visual shot">
-          <img src="images/tb-aegis-lab.jpg" width="960" height="640" loading="lazy" alt="Neon Quant: the Aegis strategy lab inside the 3D city, showing the historical model equity">
-        </div>
-      </article>
+        </article>
+        <article class="tb-card">
+          <div class="tb-media">
+            <video autoplay muted loop playsinline preload="metadata" poster="images/neonquant-poster.jpg" aria-label="Walking through the 3D city toward a strategy lab">
+              <source src="images/neonquant-loop.webm" type="video/webm">
+              <source src="images/neonquant-loop.mp4" type="video/mp4">
+            </video>
+          </div>
+          <div class="tb-body">
+            <p class="meta">Personal project · Solo · Oct 2026</p>
+            <h3>Neon Quant</h3>
+            <p>My first version. It backtests three strategies on SPY: a 200-day trend filter, 12-month momentum, and Aegis, which combines both and cuts the position when the market gets volatile. Aegis is the one that paper trades.</p>
+            <p>The strategies live in an explorable 3D city, and each one has its own lab you can walk into to see its signals and trades.</p>
+            <dl class="tb-stats">
+              <div><dt>Aegis, 2018 to Aug 2025</dt><dd>$100k → $150k</dd></div>
+              <div><dt>Yearly return</dt><dd>5.49%</dd></div>
+              <div><dt>Holding SPY</dt><dd>13.94%</dd></div>
+            </dl>
+            <p class="tb-note">Held-out backtest. Holding SPY did better, and I kept that comparison in the results.</p>
+            <ul class="tags"><li>Python</li><li>Flask</li><li>pandas</li><li>Three.js</li><li>Alpaca API</li></ul>
+          </div>
+        </article>
+      </div>
     </div>
   </section>
 
@@ -1515,7 +1531,7 @@ VTh = Va - Vb = -54.938 + j98.963 V = 113.19∠119.04° V</pre></div>
   </div>
 </footer>
 
-<script src="script.js?v=8"></script>
-<script src="spartan.js?v=8"></script>
+<script src="script.js?v=9"></script>
+<script src="spartan.js?v=9"></script>
 </body>
 </html>
