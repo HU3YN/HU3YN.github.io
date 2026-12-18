@@ -861,3 +861,8 @@ code.inline { font-family: var(--mono); font-size: 0.85em; background: var(--sur
 .tb-body .tags { margin-top: 12px; }
 @media (max-width: 860px) { .tb-grid { grid-template-columns: 1fr; } }
 @media (max-width: 420px) { .tb-stats { grid-template-columns: 1fr 1fr; } }
+.tb-grid { align-items: stretch; }
+.tb-card { display: flex; flex-direction: column; }
+.tb-body { flex: 1; display: flex; flex-direction: column; }
+.tb-foot { margin-top: auto; padding-top: 4px; }
+.tb-private { display: inline-block; margin-top: 14px; font-family: var(--mono); font-size: 0.72rem; color: var(--muted); }

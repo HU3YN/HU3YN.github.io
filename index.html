@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=9">
+<link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
 
@@ -720,7 +720,7 @@ if (S !== 4'b0001 || Co !== 1'b0 || PG !== 1'b0 || GG !== 1'b0)
           <div class="tb-body">
             <p class="meta">Personal project · Solo · Oct 2026 to Nov 2026</p>
             <h3>Terrarium</h3>
-            <p>A strategy tournament for 10 ETFs. It tests 1,200 strategy settings from 20 families, like moving-average crossovers, momentum and breakouts, on five years of daily prices with trading costs, then picks a winner on data it never trained on. The winners paper trade through an Alpaca paper account.</p>
+            <p>A strategy tournament for 10 ETFs. It tests 1,200 strategy settings from 20 families on five years of daily prices with trading costs, then picks a winner on data it never trained on. The winners paper trade through Alpaca.</p>
             <p>Four frog residents each run a strategy from their own desk. During market hours they trade; after the close they nap, stretch, drink coffee or hunt flies.</p>
             <dl class="tb-stats">
               <div><dt>Settings tested</dt><dd>1,200</dd></div>
@@ -743,8 +743,10 @@ if not clock['is_open'] and not schedule: raise BrokerError('Market is closed. E
                 </div>
               </details>
             </div>
-            <ul class="tags"><li>Python</li><li>FastAPI</li><li>pandas</li><li>TypeScript</li><li>Three.js</li><li>Alpaca API</li></ul>
-            <a class="repo-link" href="https://github.com/HU3YN/tradingbotv4">View on GitHub ↗</a>
+            <div class="tb-foot">
+              <ul class="tags"><li>Python</li><li>FastAPI</li><li>pandas</li><li>TypeScript</li><li>Three.js</li><li>Alpaca API</li></ul>
+              <a class="repo-link" href="https://github.com/HU3YN/tradingbotv4">View on GitHub ↗</a>
+            </div>
           </div>
         </article>
         <article class="tb-card">
@@ -765,7 +767,24 @@ if not clock['is_open'] and not schedule: raise BrokerError('Market is closed. E
               <div><dt>Holding SPY</dt><dd>13.94%</dd></div>
             </dl>
             <p class="tb-note">Held-out backtest. Holding SPY did better, and I kept that comparison in the results.</p>
-            <ul class="tags"><li>Python</li><li>Flask</li><li>pandas</li><li>Three.js</li><li>Alpaca API</li></ul>
+            <div class="drops">
+              <details>
+                <summary>See the code</summary>
+                <div class="drop-body">
+                  <div class="example"><span class="ex-label">Aegis position size</span><pre class="snippet">elif strategy == 'aegis':
+    scale = (VOL_TARGET / f.volatility63.clip(lower=.01)).clip(upper=MAX_WEIGHT)
+    w = (f.trend + f.momentum) / 2 * scale</pre></div>
+                  <p>Aegis averages two yes-or-no signals, the trend filter and momentum, then scales the position down when the last 63 days were volatile. It never goes above the maximum weight.</p>
+                  <div class="example"><span class="ex-label">Guards before any order</span><pre class="snippet">if not 0 &lt;= target_weight &lt;= .90:
+    raise BrokerError('Target exceeds the unleveraged allocation cap')</pre></div>
+                  <p>Every order is checked first: the target can't use more than 90% of the account, and a separate check stops any single order over $100,000.</p>
+                </div>
+              </details>
+            </div>
+            <div class="tb-foot">
+              <ul class="tags"><li>Python</li><li>Flask</li><li>pandas</li><li>Three.js</li><li>Alpaca API</li></ul>
+              <span class="tb-private">Private repo</span>
+            </div>
           </div>
         </article>
       </div>
@@ -1531,7 +1550,7 @@ VTh = Va - Vb = -54.938 + j98.963 V = 113.19∠119.04° V</pre></div>
   </div>
 </footer>
 
-<script src="script.js?v=9"></script>
-<script src="spartan.js?v=9"></script>
+<script src="script.js?v=10"></script>
+<script src="spartan.js?v=10"></script>
 </body>
 </html>
