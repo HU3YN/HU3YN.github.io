@@ -1,5 +1,31 @@
 // Spartan Maps demo: BST autocomplete, Dijkstra with a min-heap, nearest buildings.
+// The two data files (~400 KB) load only when the map is about to scroll into view.
 (() => {
+  const box = document.getElementById('sm');
+  if (!box) return;
+  const VER = (document.currentScript && document.currentScript.src.split('?')[1]) || '';
+  const load = (src) => new Promise((ok, fail) => {
+    const s = document.createElement('script');
+    s.src = src + (VER ? '?' + VER : '');
+    s.onload = ok; s.onerror = fail;
+    document.body.appendChild(s);
+  });
+  let started = false;
+  const start = () => {
+    if (started) return;
+    started = true;
+    Promise.all([load('spartan-data.js'), load('spartan-base.js')]).then(initMap)
+      .catch(() => { const r = document.getElementById('sm-result'); if (r) r.textContent = 'The map data could not load. Try refreshing the page.'; });
+  };
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); start(); } }, { rootMargin: '900px 0px' });
+    io.observe(box);
+  } else start();
+  // Typing in the boxes before the data arrives also starts the load
+  box.addEventListener('focusin', start);
+})();
+
+function initMap() {
   const root = document.getElementById('sm');
   const S = window.SPARTAN;
   if (!root || !S) return;
@@ -354,4 +380,4 @@
     io.observe(svg);
   } else kick();
 
-})();
+}

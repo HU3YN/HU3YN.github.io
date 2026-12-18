@@ -7,10 +7,19 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Huey Nguyen</title>
 <meta name="description" content="Huey Nguyen, Computer Engineering student at San Jose State University.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://hu3yn.github.io/">
+<meta property="og:title" content="Huey Nguyen">
+<meta property="og:description" content="Computer Engineering at San Jose State. I build and repair PCs and servers. Next, I want to work on the chips inside them.">
+<meta property="og:image" content="https://hu3yn.github.io/images/og-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Huey Nguyen, Computer Engineering at San Jose State, with a Basys3 board showing switches and LEDs">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
 
@@ -22,6 +31,7 @@
       <a href="#about">About</a>
       <a href="#experience">Experience</a>
       <a href="#projects">Projects</a>
+      <a href="#trading">Trading</a>
       <a href="#coursework">Coursework</a>
       <a href="#skills">Skills</a>
       <a href="#education">Education</a>
@@ -70,6 +80,7 @@
       <div class="actions">
         <a class="btn btn-primary" href="#projects">See my work</a>
         <a class="btn" href="#contact">Contact me</a>
+        <a class="btn" href="Huey_Nguyen_Resume.pdf">Resume ↗</a>
       </div>
     </div>
     <a class="scroll-cue" href="#about" aria-label="Scroll to About"><span></span></a>
@@ -128,6 +139,24 @@
   <section id="projects" class="section">
     <div class="container">
       <div class="section-head"><span class="num">03</span><h2>Projects</h2></div>
+
+      <article class="project" id="pc-doctor">
+        <div class="project-text">
+          <p class="meta">Personal project · Solo · In progress</p>
+          <h3>PC Doctor <span class="wip">Working name</span></h3>
+          <p>A tool that finds what is wrong with a Windows PC and explains it the way a technician would: what it saw, what that means, and what to check next. It comes from my repair work at KT Electronics, where the same faults keep coming back and the fix is usually in someone's memory, not written down.</p>
+          <p>It also keeps a work log of every repair. When a new problem matches an old one, by stop code, part or symptom, the earlier job and its fix show up first. It isn't finished yet, so this is what it is built to do.</p>
+          <ul class="tags"><li>PowerShell</li><li>Python</li><li>FastAPI</li><li>React</li><li>TypeScript</li><li>PostgreSQL</li></ul>
+        </div>
+        <div class="project-visual">
+          <ol class="pcd-flow">
+            <li><b>1</b><h4>Collect</h4><p>Run a read-only collector from a USB stick. It gathers specs, event logs, disk health, sensors and frame times during a game or stress test, and writes one zip. It changes nothing on the PC.</p></li>
+            <li><b>2</b><h4>Diagnose</h4><p>Drop the zip on the dashboard. A rules engine gives a verdict, each problem in plain words with the numbers behind it, and the next checks in order.</p></li>
+            <li><b>3</b><h4>Log the job</h4><p>One click turns the result into a work-log entry with the cause and the fix. Next time the same fault turns up, "You have seen this before" shows the earlier job.</p></li>
+            <li class="pcd-side"><h4>When the PC won't start</h4><p>Scan a QR code with a phone and photograph the error screen or the board's debug lights. The photo lands in the work log with any stop code already read.</p></li>
+          </ol>
+        </div>
+      </article>
 
       <article class="project" id="spartan-maps">
         <div class="project-text">
@@ -445,6 +474,88 @@ always @(posedge clk)
         </div>
       </article>
 
+      <article class="project" id="hash-table">
+        <div class="project-text">
+          <p class="meta">San Jose State · Solo · Nov 2026</p>
+          <h3>Hash Table with Linear Probing</h3>
+          <p>A generic hash table in C++ with a fixed number of buckets, used as a student directory keyed by student id. Each bucket is empty, occupied or deleted, and every search counts how many buckets it looks at.</p>
+          <p>I measured what happens as the table fills and as students graduate. Deleted buckets still block new inserts, so I wrote an insert that recycles them without ever creating a duplicate key.</p>
+          <div class="callout"><strong>139 of 500</strong> new students didn't fit after 500 graduates left deleted buckets behind. Recycling those buckets got all 500 in.</div>
+          <div class="drops">
+            <details>
+              <summary>See the code</summary>
+              <div class="drop-body">
+                <div class="example"><span class="ex-label">Finding a key</span><pre class="snippet">for (int i = 0; i &lt; cap; i++) {
+    int index = (home + i) % cap;
+    probes = probes + 1;
+
+    if (buckets[index].state == EMPTY) {
+        return -1;
+    }
+    else if (buckets[index].state == OCCUPIED) {
+        if (buckets[index].key == key) {
+            return index;
+        }
+    }
+}</pre></div>
+                <p>The search starts at the key's home bucket and steps forward one bucket at a time. An empty bucket means the key was never placed past this point, so it stops. A deleted bucket doesn't stop it, because the key could have been placed further along before the delete.</p>
+                <div class="example"><span class="ex-label">Recycling deleted buckets</span><pre class="snippet">if (buckets[index].state == EMPTY) {
+    firstEmpty = index;
+    break;
+} else if (buckets[index].state == OCCUPIED) {
+    if (buckets[index].key == key) {
+        buckets[index].value = value;
+        return true;
+    }
+} else {
+    if (firstDeleted == -1) {
+        firstDeleted = index;
+    }
+}</pre></div>
+                <p>It remembers the first deleted bucket it passes but keeps going until it reaches an empty one, in case the key is already further along. Only then does it go back and reuse that deleted bucket. Stopping at the first deleted bucket would be faster, but it could store the same student twice.</p>
+                <div class="example"><span class="ex-label">Average buckets checked per search</span><code>Load factor   Found   Not found
+0.50          1.47       2.48
+0.75          2.23       6.11
+0.99         17.51     241.16</code></div>
+                <p>A missing key has to walk the whole cluster before it reaches an empty bucket, so misses get much worse than hits as the table fills.</p>
+              </div>
+            </details>
+          </div>
+          <ul class="tags"><li>C++</li><li>Templates</li><li>Hash table</li><li>Linear probing</li></ul>
+          <a class="repo-link" href="https://github.com/HU3YN/cmpe126-labs/tree/main/lab7-hash-tables">View on GitHub ↗</a>
+        </div>
+        <div class="project-visual">
+          <div class="ht" id="ht">
+            <div class="ht-top">
+              <form class="ht-form" id="ht-form" autocomplete="off">
+                <label class="ht-label" for="ht-id">Student id</label>
+                <input id="ht-id" type="text" inputmode="numeric" maxlength="9" spellcheck="false">
+                <button type="button" class="vm-btn primary" data-op="insert">Insert</button>
+                <button type="button" class="vm-btn" data-op="find">Find</button>
+                <button type="button" class="vm-btn" data-op="erase">Erase</button>
+              </form>
+              <label class="ht-toggle"><input type="checkbox" id="ht-recycle"> Recycle deleted buckets on insert</label>
+            </div>
+            <div class="ht-grid" id="ht-grid" role="img" aria-label="Hash table buckets"></div>
+            <div class="ht-legend" aria-hidden="true"><span><i class="e"></i>Empty</span><span><i class="o"></i>Occupied</span><span><i class="d"></i>Deleted</span><span><i class="p"></i>Checked by the last search</span></div>
+            <dl class="vm-stats ht-stats" id="ht-stats">
+              <div><dt>Load factor</dt><dd data-k="lf">0.00</dd></div>
+              <div><dt>Avg checks, found</dt><dd data-k="hit">-</dd></div>
+              <div><dt>Avg checks, not found</dt><dd data-k="miss">-</dd></div>
+              <div><dt>Deleted buckets</dt><dd data-k="del">0</dd></div>
+            </dl>
+            <p class="vm-log ht-log" id="ht-log" aria-live="polite"></p>
+            <div class="vm-actions">
+              <button type="button" class="vm-btn" data-fill="0.5">Fill to 0.50</button>
+              <button type="button" class="vm-btn" data-fill="0.75">Fill to 0.75</button>
+              <button type="button" class="vm-btn" data-fill="0.95">Fill to 0.95</button>
+              <button type="button" class="vm-btn" id="ht-grad">Half graduate</button>
+              <button type="button" class="vm-btn" id="ht-reset">Reset</button>
+            </div>
+          </div>
+        </div>
+      </article>
+
       <article class="project">
         <div class="project-text">
           <p class="meta">San Jose State · Solo · Oct 2026</p>
@@ -594,9 +705,60 @@ if (S !== 4'b0001 || Co !== 1'b0 || PG !== 1'b0 || GG !== 1'b0)
   </section>
 
   <!-- Coursework -->
+  <section id="trading" class="section">
+    <div class="container">
+      <div class="section-head"><span class="num">04</span><h2>Trading Bots</h2></div>
+      <p class="section-intro">Two personal projects that test trading strategies on years of market history, then run the best one on a paper account with fake money. Each one has a 3D world on top so I can watch the strategies work. Paper trading only, nothing with real money.</p>
+
+      <article class="project">
+        <div class="project-text">
+          <p class="meta">Personal project · Solo · Oct 2026 to Nov 2026</p>
+          <h3>Terrarium</h3>
+          <p>A strategy tournament for 10 ETFs. It tests 1,200 strategy settings from 20 families, like moving-average crossovers, momentum and breakouts, on five years of daily prices with trading costs included, then picks a winner on data it didn't train on. The winners can paper trade through an Alpaca paper account.</p>
+          <p>Four frogs live in a 3D terrarium, each at its own desk showing its positions. Outside market hours they nap, stretch, drink coffee or hunt flies.</p>
+          <div class="callout"><strong>+32.99%</strong> for the winning moving-average strategy in its final test year, against +14.30% for SPY. That is a backtest, and my own write-up notes it doesn't prove a real edge.</div>
+          <div class="drops">
+            <details>
+              <summary>See the code</summary>
+              <div class="drop-body">
+                <div class="example"><span class="ex-label">Indicators computed once and reused</span><pre class="snippet">def features(self, n):
+    if n not in self.cache:
+        c,r = self.close,self.ret
+        ma=c.rolling(n).mean(); vol=r.rolling(n).std()</pre></div>
+                <p>Moving averages, volatility and the other indicators are computed once for each lookback length and cached, so all 1,200 settings reuse them instead of recomputing.</p>
+                <div class="example"><span class="ex-label">Safety checks before any order</span><pre class="snippet">if account.get('trading_blocked') or account.get('account_blocked') or account.get('status')!='ACTIVE': raise BrokerError('The paper account is not active for trading.')
+if not clock['is_open'] and not schedule: raise BrokerError('Market is closed. Enable the daily schedule to start at the next opening.')</pre></div>
+                <p>Before placing an order it checks the paper account and the market clock, and stops with a plain message instead of sending anything.</p>
+              </div>
+            </details>
+          </div>
+          <ul class="tags"><li>Python</li><li>FastAPI</li><li>pandas</li><li>TypeScript</li><li>Three.js</li><li>Alpaca API</li></ul>
+          <a class="repo-link" href="https://github.com/HU3YN/tradingbotv4">View on GitHub ↗</a>
+        </div>
+        <div class="project-visual shot">
+          <img src="images/tb-dashboard.jpg" width="1190" height="1400" loading="lazy" alt="Terrarium dashboard: four frog residents at desks in a 3D terrarium, with 1,200 research candidates">
+        </div>
+      </article>
+
+      <article class="project">
+        <div class="project-text">
+          <p class="meta">Personal project · Solo · Oct 2026</p>
+          <h3>Neon Quant</h3>
+          <p>My first version. It backtests three strategies on SPY: a 200-day trend filter, 12-month momentum, and Aegis, which combines both and cuts the position when the market gets volatile. Aegis is the one that paper trades.</p>
+          <p>The strategies live in an explorable 3D city where each one has its own lab you can walk into.</p>
+          <div class="callout"><strong>$100,000 to $150,434</strong> for Aegis from 2018 to Aug 2025 on held-out data, a 5.49% yearly return. Simply holding SPY did better, at 13.94%, and I kept that comparison in the results.</div>
+          <ul class="tags"><li>Python</li><li>Flask</li><li>pandas</li><li>Three.js</li><li>Alpaca API</li></ul>
+        </div>
+        <div class="project-visual shot">
+          <img src="images/tb-aegis-lab.jpg" width="960" height="640" loading="lazy" alt="Neon Quant: the Aegis strategy lab inside the 3D city, showing the historical model equity">
+        </div>
+      </article>
+    </div>
+  </section>
+
   <section id="coursework" class="section">
     <div class="container">
-      <div class="section-head"><span class="num">04</span><h2>Coursework</h2></div>
+      <div class="section-head"><span class="num">05</span><h2>Coursework</h2></div>
       <div class="course-list">
 
         <article class="course">
@@ -830,30 +992,6 @@ while (*link != nullptr) {
 }
 *link = new BinaryTreeNode&lt;T&gt;(key);</pre></div>
                 <p><code class="inline">link</code> points at the pointer that leads to the current node, not at the node itself. When the walk reaches an empty spot, <code class="inline">link</code> is still the parent's left or right pointer, so one assignment attaches the new node. There's no separate parent variable to keep track of, and remove uses the same idea.</p>
-              </div>
-            </details>
-            <details>
-              <summary>Hash table with linear probing</summary>
-              <div class="drop-body">
-                <p>A generic hash table with a fixed number of buckets, used as a student directory keyed by id. Each bucket is empty, occupied or deleted, and every search counts its probes. I measured how the cost grows as the table fills up.</p>
-                <div class="example"><span class="ex-label">Average probes per search</span><code>Load factor   Found   Not found
-0.50          1.47       2.48
-0.75          2.23       6.11
-0.99         17.51     241.16</code></div>
-                <div class="example"><span class="ex-label">Finding a key</span><pre class="snippet">for (int i = 0; i &lt; cap; i++) {
-    int index = (home + i) % cap;
-    probes = probes + 1;
-
-    if (buckets[index].state == EMPTY) {
-        return -1;
-    }
-    else if (buckets[index].state == OCCUPIED) {
-        if (buckets[index].key == key) {
-            return index;
-        }
-    }
-}</pre></div>
-                <p>The search starts at the key's home bucket and steps forward one bucket at a time. An empty bucket means the key was never placed past this point, so it stops there. A deleted bucket doesn't stop it, because the key could have been placed further along before the delete. That's why a search for a missing key costs so much more on a nearly full table: it has to walk the whole cluster.</p>
               </div>
             </details>
             <details>
@@ -1302,7 +1440,7 @@ VTh = Va - Vb = -54.938 + j98.963 V = 113.19∠119.04° V</pre></div>
   <!-- Skills -->
   <section id="skills" class="section">
     <div class="container">
-      <div class="section-head"><span class="num">05</span><h2>Skills</h2></div>
+      <div class="section-head"><span class="num">06</span><h2>Skills</h2></div>
       <div class="skill-rows">
         <div class="skill-row">
           <h3>Strong</h3>
@@ -1327,7 +1465,7 @@ VTh = Va - Vb = -54.938 + j98.963 V = 113.19∠119.04° V</pre></div>
   <!-- Education -->
   <section id="education" class="section">
     <div class="container">
-      <div class="section-head"><span class="num">06</span><h2>Education</h2></div>
+      <div class="section-head"><span class="num">07</span><h2>Education</h2></div>
       <ol class="timeline">
         <li>
           <span class="t-date">Jun 2023</span>
@@ -1362,6 +1500,7 @@ VTh = Va - Vb = -54.938 + j98.963 V = 113.19∠119.04° V</pre></div>
       <ul class="contact-links">
         <li><a href="https://github.com/HU3YN">GitHub ↗</a></li>
         <li><a href="https://www.linkedin.com/in/hueyynguyen">LinkedIn ↗</a></li>
+        <li><a href="Huey_Nguyen_Resume.pdf">Resume (PDF) ↗</a></li>
         <li><span>San Jose, CA</span></li>
       </ul>
     </div>
@@ -1376,9 +1515,7 @@ VTh = Va - Vb = -54.938 + j98.963 V = 113.19∠119.04° V</pre></div>
   </div>
 </footer>
 
-<script src="spartan-data.js?v=6"></script>
-<script src="spartan-base.js?v=6"></script>
-<script src="script.js?v=6"></script>
-<script src="spartan.js?v=6"></script>
+<script src="script.js?v=8"></script>
+<script src="spartan.js?v=8"></script>
 </body>
 </html>

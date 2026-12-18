@@ -938,3 +938,180 @@ if ('IntersectionObserver' in window) {
 
   clearAll('Two ports on one clock. Both can write on the same edge.');
 })();
+
+// Hash table with linear probing: the same locate, insert, insertRecycle and
+// erase logic as the C++ version, on a small table so every bucket is visible.
+(function hashDemo() {
+  const root = document.getElementById('ht');
+  if (!root) return;
+  const $ = id => document.getElementById(id);
+  const grid = $('ht-grid'), log = $('ht-log'), input = $('ht-id'), recycle = $('ht-recycle');
+  const CAP = 97, EMPTY = 0, OCCUPIED = 1, DELETED = 2;
+  let buckets = [], busy = false;
+
+  // A simple string hash (FNV-1a). The C++ version uses std::hash; the
+  // probing that follows the home bucket is identical.
+  const home = key => {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h % CAP;
+  };
+  const randomId = () => String(100000000 + Math.floor(Math.random() * 900000000));
+
+  const cells = [];
+  for (let i = 0; i < CAP; i++) {
+    const c = document.createElement('i');
+    grid.appendChild(c);
+    cells.push(c);
+  }
+
+  function reset() {
+    buckets = Array.from({ length: CAP }, () => ({ key: '', state: EMPTY }));
+  }
+
+  // Returns the index and the list of buckets checked
+  function locate(key) {
+    const h = home(key), path = [];
+    for (let i = 0; i < CAP; i++) {
+      const idx = (h + i) % CAP;
+      path.push(idx);
+      if (buckets[idx].state === EMPTY) return { index: -1, path };
+      if (buckets[idx].state === OCCUPIED && buckets[idx].key === key) return { index: idx, path };
+    }
+    return { index: -1, path };
+  }
+
+  function insert(key) {
+    const h = home(key), path = [];
+    for (let i = 0; i < CAP; i++) {
+      const idx = (h + i) % CAP;
+      path.push(idx);
+      const b = buckets[idx];
+      if (b.state === EMPTY) { b.key = key; b.state = OCCUPIED; return { ok: true, index: idx, path }; }
+      if (b.state === OCCUPIED && b.key === key) return { ok: true, index: idx, path, dup: true };
+    }
+    return { ok: false, path };
+  }
+
+  function insertRecycle(key) {
+    const h = home(key), path = [];
+    let firstDeleted = -1, firstEmpty = -1;
+    for (let i = 0; i < CAP; i++) {
+      const idx = (h + i) % CAP;
+      path.push(idx);
+      const b = buckets[idx];
+      if (b.state === EMPTY) { firstEmpty = idx; break; }
+      if (b.state === OCCUPIED) { if (b.key === key) return { ok: true, index: idx, path, dup: true }; }
+      else if (firstDeleted === -1) firstDeleted = idx;
+    }
+    const target = firstDeleted !== -1 ? firstDeleted : firstEmpty;
+    if (target === -1) return { ok: false, path };
+    const recycled = buckets[target].state === DELETED;
+    buckets[target].key = key;
+    buckets[target].state = OCCUPIED;
+    return { ok: true, index: target, path, recycled };
+  }
+
+  function erase(key) {
+    const r = locate(key);
+    if (r.index !== -1) { buckets[r.index].state = DELETED; buckets[r.index].key = ''; }
+    return r;
+  }
+
+  const count = s => buckets.filter(b => b.state === s).length;
+
+  // Average buckets checked for every stored key, and for 300 ids that aren't stored
+  function averages() {
+    const keys = buckets.filter(b => b.state === OCCUPIED).map(b => b.key);
+    const hit = keys.length ? keys.reduce((t, k) => t + locate(k).path.length, 0) / keys.length : null;
+    let miss = 0;
+    for (let i = 0; i < 300; i++) miss += locate('x' + i).path.length;
+    return { hit, miss: miss / 300 };
+  }
+
+  function render(path, mark) {
+    cells.forEach((c, i) => {
+      const b = buckets[i];
+      c.className = b.state === OCCUPIED ? 'o' : b.state === DELETED ? 'd' : '';
+      c.textContent = b.state === OCCUPIED ? b.key.slice(-3) : b.state === DELETED ? '×' : '';
+      c.title = b.state === OCCUPIED ? 'Bucket ' + i + ': ' + b.key : 'Bucket ' + i + (b.state === DELETED ? ': deleted' : ': empty');
+    });
+    if (path) path.forEach(i => cells[i].classList.add('p'));
+    if (mark !== undefined && mark !== -1) cells[mark].classList.add('hit');
+    const n = count(OCCUPIED), a = averages();
+    const set = (k, v) => { root.querySelector('[data-k="' + k + '"]').textContent = v; };
+    set('lf', (n / CAP).toFixed(2));
+    set('hit', a.hit === null ? '-' : a.hit.toFixed(2));
+    set('miss', a.miss.toFixed(2));
+    set('del', count(DELETED));
+  }
+
+  // Walk the probe path one bucket at a time, then show the result
+  function animate(path, mark, text) {
+    if (reduceMotion || path.length <= 1) { render(path, mark); log.textContent = text; return; }
+    busy = true;
+    let i = 0;
+    (function step() {
+      render(path.slice(0, i + 1));
+      log.textContent = 'Checking bucket ' + path[i] + ' (' + (i + 1) + ')';
+      if (++i < path.length) { setTimeout(step, 70); return; }
+      render(path, mark);
+      log.textContent = text;
+      busy = false;
+    })();
+  }
+
+  function run(op) {
+    if (busy) return;
+    let key = input.value.replace(/\D/g, '');
+    if (!key) { key = randomId(); input.value = key; }
+    const h = home(key);
+    if (op === 'insert') {
+      const r = recycle.checked ? insertRecycle(key) : insert(key);
+      const where = r.ok ? (r.dup ? 'already in bucket ' + r.index + ', value replaced' : 'stored in bucket ' + r.index + (r.recycled ? ', a recycled deleted bucket' : '')) : 'no bucket available, insert failed';
+      animate(r.path, r.index, key + ': home bucket ' + h + ', ' + where + '. ' + r.path.length + ' checked.');
+      input.value = '';
+    } else if (op === 'find') {
+      const r = locate(key);
+      animate(r.path, r.index, key + ': ' + (r.index === -1 ? 'not found' : 'found in bucket ' + r.index) + ' after checking ' + r.path.length + ' bucket' + (r.path.length === 1 ? '' : 's') + '.');
+    } else {
+      const r = erase(key);
+      animate(r.path, -1, key + ': ' + (r.index === -1 ? 'not in the table' : 'bucket ' + r.index + ' marked deleted') + '. ' + r.path.length + ' checked.');
+    }
+  }
+
+  root.querySelectorAll('[data-op]').forEach(b => b.addEventListener('click', () => run(b.dataset.op)));
+  $('ht-form').addEventListener('submit', e => { e.preventDefault(); run('insert'); });
+
+  root.querySelectorAll('[data-fill]').forEach(b => b.addEventListener('click', () => {
+    if (busy) return;
+    const target = Math.round(parseFloat(b.dataset.fill) * CAP);
+    let added = 0, failed = false;
+    while (count(OCCUPIED) < target) {
+      const r = recycle.checked ? insertRecycle(randomId()) : insert(randomId());
+      if (!r.ok) { failed = true; break; }
+      added++;
+    }
+    render();
+    log.textContent = 'Added ' + added + ' students. ' + (failed
+      ? 'Then an insert failed: no empty bucket is left, and the ' + count(DELETED) + ' deleted buckets still count as taken. Turn on recycling to use them.'
+      : 'Watch the average for not-found searches climb as clusters grow.');
+  }));
+
+  $('ht-grad').addEventListener('click', () => {
+    if (busy) return;
+    const keys = buckets.filter(b => b.state === OCCUPIED).map(b => b.key);
+    const leaving = keys.filter((_, i) => i % 2 === 0);
+    leaving.forEach(k => erase(k));
+    render();
+    log.textContent = leaving.length + ' students graduated. Their buckets are marked deleted, not emptied, so searches still walk past them.' +
+      (recycle.checked ? '' : ' Turn on recycling to reuse them.');
+  });
+
+  $('ht-reset').addEventListener('click', () => { if (busy) return; reset(); render(); log.textContent = 'Empty table with ' + CAP + ' buckets.'; });
+
+  reset();
+  for (let i = 0; i < 40; i++) insert(randomId());
+  render();
+  log.textContent = CAP + ' buckets with 40 students. Type an id, or leave it blank for a random one.';
+})();

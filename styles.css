@@ -797,3 +797,51 @@ code.inline { font-family: var(--mono); font-size: 0.85em; background: var(--sur
 @media (max-width: 600px) {
   .sm-b text { display: none; }
 }
+
+/* ---------- Hash table demo ---------- */
+.ht { width: 100%; max-width: 900px; display: flex; flex-direction: column; gap: 14px; }
+.ht-top { display: flex; flex-direction: column; gap: 10px; }
+.ht-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ht-label { font-size: 0.82rem; color: var(--ink-2); }
+.ht-form input { width: 140px; font-family: var(--mono); font-size: 0.9rem; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.ht-form input:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+.ht-toggle { font-size: 0.84rem; color: var(--ink-2); display: flex; gap: 6px; align-items: center; }
+.ht-toggle input { accent-color: var(--accent); }
+.ht-grid { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; background: #1f1f1e; border-radius: 12px; padding: 12px; }
+.ht-grid i { aspect-ratio: 1.3; border-radius: 4px; background: #2e2e2c; display: grid; place-items: center; font-family: var(--mono); font-size: 0.62rem; font-style: normal; color: #1c1b19; transition: background .15s ease; }
+.ht-grid i.o { background: #ffb38a; }
+.ht-grid i.d { background: #4a4844; color: #a9a59c; }
+.ht-grid i.p { box-shadow: inset 0 0 0 2px #fff; }
+.ht-grid i.hit { background: var(--accent); color: #fff; }
+.ht-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.76rem; color: var(--ink-2); }
+.ht-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ht-legend i { width: 14px; height: 11px; border-radius: 3px; background: #2e2e2c; }
+.ht-legend i.o { background: #ffb38a; } .ht-legend i.d { background: #4a4844; } .ht-legend i.p { background: #2e2e2c; box-shadow: inset 0 0 0 2px #fff, 0 0 0 1px #2e2e2c; }
+.ht-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ht-log { min-height: 3em; }
+@media (max-width: 600px) {
+  .ht-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; padding: 8px; }
+  .ht-grid i { font-size: 0; }
+  .ht-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ht-form input { flex: 1 1 100%; width: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .ht-grid i { transition: none; } }
+
+/* ---------- PC Doctor concept ---------- */
+.wip { display: inline-block; vertical-align: middle; margin-left: 8px; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-family: var(--mono); font-size: 0.7rem; font-weight: 500; letter-spacing: 0.02em; }
+.pcd-flow { list-style: none; margin: 0; padding: 0; width: 100%; max-width: 980px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; counter-reset: none; }
+.pcd-flow li { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 18px 16px; }
+.pcd-flow li b { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--bg); font-family: var(--mono); font-size: 0.82rem; font-weight: 500; margin-bottom: 12px; }
+.pcd-flow li:not(.pcd-side):not(:nth-child(3))::after { content: "→"; position: absolute; right: -13px; top: 22px; color: var(--accent); font-size: 1rem; }
+.pcd-flow h4 { margin: 0 0 6px; font-size: 1rem; }
+.pcd-flow p { margin: 0; font-size: 0.86rem; color: var(--ink-2); line-height: 1.5; }
+.pcd-flow .pcd-side { grid-column: 1 / -1; background: transparent; border-style: dashed; }
+@media (max-width: 760px) {
+  .pcd-flow { grid-template-columns: 1fr; }
+  .pcd-flow li:not(.pcd-side):not(:nth-child(3))::after { content: "↓"; right: auto; left: 30px; top: auto; bottom: -15px; }
+}
+
+/* ---------- Trading section ---------- */
+.section-intro { max-width: 70ch; margin: -12px 0 8px; color: var(--ink-2); font-size: 1rem; }
+.project-visual.shot { padding: 24px; }
+.project-visual.shot img { display: block; width: 100%; max-width: 760px; height: auto; max-height: 80vh; object-fit: contain; border-radius: 12px; box-shadow: 0 24px 50px -30px rgba(0,0,0,.5); }
